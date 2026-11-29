@@ -210,6 +210,27 @@ test("the first save makes the folder and an empty 0600 file before any token", 
   });
 });
 
+test("on Windows the login is stored in a made folder without mkdir, chmod or stat", async () => {
+  const host = fakeHost({ platform: "windows", exec: privateExec });
+  const folders = [];
+  host.makeFolder = async (path) => {
+    folders.push(path);
+  };
+  const write = host.writeText;
+  host.writeText = async (path, text, expected) => {
+    if (!folders.includes(FOLDER)) throw new Error("no parent folder");
+    return write(path, text, expected);
+  };
+  const store = createStore(host, { providers: acme([signIn(1)]) });
+  await store.start();
+  assert.deepEqual(await store.connect("acme", {}), { ok: true, id: MAXI_ID });
+  assert.deepEqual(host.commands, []);
+  assert.equal(
+    JSON.parse(host.files[VAULT]).accounts[0].accessToken,
+    "access-secret-1",
+  );
+});
+
 test("on Linux the mode is read with stat -c", async () => {
   const host = fakeHost({ platform: "linux", exec: privateExec });
   const store = createStore(host, { providers: acme([signIn(1)]) });

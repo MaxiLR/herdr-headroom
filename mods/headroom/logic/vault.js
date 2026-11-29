@@ -37,6 +37,8 @@ export function createVault(host) {
   // since it was created or last refused; until then no token is written.
   let confirmed = false;
 
+  const withoutModes = host.platform === "windows";
+
   async function read() {
     snapshot = await host.readText(path);
     return snapshot;
@@ -45,6 +47,7 @@ export function createVault(host) {
   // Whether the program ran and succeeded; its answer otherwise is never
   // looked at, so nothing it says reaches an error.
   async function ran(command, args) {
+    if (withoutModes) return true;
     try {
       return (await host.exec(command, args))?.code === 0;
     } catch {
@@ -56,6 +59,7 @@ export function createVault(host) {
   // mode, UNKNOWN when it fails or cannot start, which says nothing of who
   // can read the file. An answer that is not a mode says nothing against it.
   async function privacy() {
+    if (withoutModes) return PRIVATE;
     const args =
       host.platform === "macos" ? ["-f", "%Lp", path] : ["-c", "%a", path];
     let answer;
@@ -96,7 +100,8 @@ export function createVault(host) {
   // any token is written. A folder that cannot be made is UNKNOWN: nothing
   // says the file is readable.
   async function confirm() {
-    if (!(await ran("mkdir", ["-p", folder]))) return UNKNOWN;
+    if (withoutModes) await host.makeFolder(folder);
+    else if (!(await ran("mkdir", ["-p", folder]))) return UNKNOWN;
     if (!(await ran("chmod", ["700", folder]))) return UNKNOWN;
     if (snapshot === null) await write("");
     return settle();

@@ -49,6 +49,15 @@ test("openUrl opens the address with xdg-open on Linux", async () => {
   assert.deepEqual(calls.exec, [["xdg-open", [ADDRESS]]]);
 });
 
+test("openUrl opens the address through rundll32 on Windows", async () => {
+  const { api: given, calls } = api({ platform: "windows" });
+  const host = createHost(given);
+  assert.equal(await host.openUrl(ADDRESS), true);
+  assert.deepEqual(calls.exec, [
+    ["rundll32", ["url.dll,FileProtocolHandler", ADDRESS]],
+  ]);
+});
+
 test("openUrl answers false when the program cannot start", async () => {
   const { api: given } = api({
     platform: "linux",

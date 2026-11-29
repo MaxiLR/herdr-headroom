@@ -14,6 +14,7 @@ import {
   shared,
   writeTextFile,
 } from "herdr";
+import { mkdir } from "fs/promises";
 import { createHost } from "./host.js";
 
 export function herdrHost() {
@@ -23,6 +24,7 @@ export function herdrHost() {
     appHome,
     readTextFile,
     writeTextFile,
+    mkdir,
     shared,
     setShared,
     notify,

@@ -2,6 +2,13 @@
 // `herdr` module's functions so that everything else can be tested with a
 // fake of it.
 
+function opener(platform, url) {
+  if (platform === "macos") return ["open", [url]];
+  if (platform === "windows")
+    return ["rundll32", ["url.dll,FileProtocolHandler", url]];
+  return ["xdg-open", [url]];
+}
+
 // `api`: `{ fetch, exec, appHome, readTextFile, writeTextFile, shared,
 // setShared, notify, layout, run, openOverlay, closeOverlay, platform,
 // agents }`.
@@ -14,6 +21,7 @@ export function createHost(api) {
     platform,
     home: api.appHome(),
     exec: (command, args) => api.exec(command, args),
+    makeFolder: (path) => api.mkdir(path, { recursive: true }),
     readText: (path) => api.readTextFile(path),
     writeText: (path, text, expected) =>
       api.writeTextFile(path, text, expected),
@@ -30,7 +38,7 @@ export function createHost(api) {
     working: () => api.agents().some((agent) => agent.status === "working"),
     async openUrl(url) {
       try {
-        await api.exec(platform === "macos" ? "open" : "xdg-open", [url]);
+        await api.exec(...opener(platform, url));
         return true;
       } catch {
         return false;
