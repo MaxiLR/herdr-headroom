@@ -382,6 +382,34 @@ test("a reset off a month boundary takes the month before it", async () => {
   assert.equal(monthOf(result).durationMs, 31 * DAY_MS);
 });
 
+test("a reset_after_seconds reset just past 1 February still makes a 31-day January", async () => {
+  const { reset_at, ...limit } = enterpriseLimit();
+  const host = fakeHost({
+    now: Date.UTC(2027, 0, 16) + 400,
+    respond: () => ({
+      status: 200,
+      body: spendReply({ ...limit, reset_after_seconds: 16 * 86400 }),
+    }),
+  });
+  const result = await read(CREDENTIALS, { fetch: host.fetch, now: host.now });
+  assert.equal(monthOf(result).resetsAt, Date.UTC(2027, 1, 1) + 400);
+  assert.equal(monthOf(result).durationMs, 31 * DAY_MS);
+});
+
+test("a reset_after_seconds reset just short of 1 March still makes a 28-day February", async () => {
+  const { reset_at, ...limit } = enterpriseLimit();
+  const host = fakeHost({
+    now: Date.UTC(2027, 1, 14) - 400,
+    respond: () => ({
+      status: 200,
+      body: spendReply({ ...limit, reset_after_seconds: 15 * 86400 }),
+    }),
+  });
+  const result = await read(CREDENTIALS, { fetch: host.fetch, now: host.now });
+  assert.equal(monthOf(result).resetsAt, Date.UTC(2027, 2, 1) - 400);
+  assert.equal(monthOf(result).durationMs, 28 * DAY_MS);
+});
+
 test("with no reset at all the month is the one now falls in", async () => {
   const { reset_at, reset_after_seconds, ...limit } = enterpriseLimit();
   const host = fakeHost({
