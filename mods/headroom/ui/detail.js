@@ -593,7 +593,7 @@ function windowView(window, id, view, { dimmed, wide, narrow, width }) {
       .child(resets.w(104))
       .child(
         time
-          .w(66)
+          .w(84)
           .text_right()
           .when(clock !== null, (el) => el.child(clock)),
       );

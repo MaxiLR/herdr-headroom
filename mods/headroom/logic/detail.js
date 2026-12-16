@@ -4,13 +4,13 @@
 
 import { countdown } from "./pace.js";
 import { isThin } from "./rows.js";
+import { shortDate } from "./words.js";
 
 const MINUTE = 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const two = (n) => String(n).padStart(2, "0");
 
-// `16:20` when `ms` falls on the local day of `now`, else `Mon 20:30`.
 export function clockText(ms, now) {
   const date = new Date(ms);
   const today = new Date(now);
@@ -19,7 +19,12 @@ export function clockText(ms, now) {
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
     date.getDate() === today.getDate();
-  return sameDay ? time : `${WEEKDAYS[date.getDay()]} ${time}`;
+  if (sameDay) return time;
+  const weekdayFormEnds = new Date(today);
+  weekdayFormEnds.setDate(today.getDate() + 6);
+  return ms > weekdayFormEnds.getTime()
+    ? `${shortDate(ms)} ${time}`
+    : `${WEEKDAYS[date.getDay()]} ${time}`;
 }
 
 // `Read 2m ago`: the age of the newest reading at `now`, or null before the
