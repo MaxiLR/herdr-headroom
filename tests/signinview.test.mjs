@@ -2,10 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { drawSource, texts } from "./helpers/draw.mjs";
 
-// The PKCE challenge and the Claude sign-in run inside Herdr's own runtime,
-// where `herdr-app check` passes even when a promise never settles: these
-// tests read what is drawn, never the exit status alone.
-
 test("the RFC 7636 appendix B challenge is computed inside Herdr", (t) => {
   const lines = drawSource(
     t,

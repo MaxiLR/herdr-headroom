@@ -1,9 +1,3 @@
-// The remove dialog: the question asked before an account's stored login is
-// deleted, laid out as Herdr's confirm dialog is, with the account's mark and
-// email under it, then Cancel and a red Remove. Enter removes, Esc cancels;
-// while the login is deleted Remove turns Herdr's spinner and both buttons
-// are disabled. It closes itself once the store has removed the account, and
-// when its account is no longer connected.
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { removeQuestion } from "../logic/account.js";
@@ -16,18 +10,12 @@ import {
   removedWho,
 } from "../logic/remove.js";
 
-// Remove's least width, holding its word with the spinner and without it.
 const REMOVE_WIDTH = 98;
 
-// The keyboard handle, which is not plain data.
 function liveOf(view) {
   return view.ui.removeLive ?? null;
 }
 
-/**
- * A newly opened remove dialog takes the keyboard; one whose account is no
- * longer connected closes. Nothing in a copy that is not this dialog.
- */
 export function init(view, cx) {
   if (view.form !== "remove" || liveOf(view)) return;
   const live = { handle: cx.focus_handle() };
@@ -46,7 +34,6 @@ export function render(view, _cx) {
     .min_h(0)
     .bg(t.popover);
   const reading = removedOf(view);
-  // The account went away after the dialog opened.
   if (reading === null) {
     closeRemove(view);
     return ground;
@@ -123,9 +110,6 @@ export function render(view, _cx) {
     );
 }
 
-// A 32 px dialog button, as the connect dialog's, its content centred;
-// `leading` goes 6 px before its text. A `busy` one is disabled and faded,
-// with no pointer, hover or pressed look.
 function button(id, text, colours, busy, leading = null) {
   return h_flex()
     .id(id)

@@ -15,7 +15,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// Thursday 12 November 2026, 14:30 here.
 const THURSDAY = new Date(2026, 10, 12, 14, 30).getTime();
 
 test("clockText gives the time alone for a reset later today", () => {

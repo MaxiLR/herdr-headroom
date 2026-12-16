@@ -1,8 +1,4 @@
-// Where the accounts and their logins are kept: `<home>/headroom/vault.json`,
-// `{ version: 1, accounts }`. Under the Herdr home because a mod can write
-// files only there, outside `mods/` so that copying or sharing the mod never
-// carries a login. The folder is 0700 and the file 0600; programs get paths
-// and modes, never the file's content.
+// Where the accounts and their logins are kept on disk.
 
 const VERSION = 1;
 const REFUSED = { ok: false, kind: "vault" };
@@ -30,11 +26,7 @@ function accountsOf(text) {
 export function createVault(host) {
   const folder = `${host.home}/headroom`;
   const path = `${folder}/vault.json`;
-  // The file's text as last read or written: null when it is absent,
-  // undefined before it was first read.
   let snapshot;
-  // Whether this vault has made sure the folder is 0700 and the file 0600
-  // since it was created or last refused; until then no token is written.
   let confirmed = false;
 
   async function read() {
@@ -42,8 +34,6 @@ export function createVault(host) {
     return snapshot;
   }
 
-  // Whether the program ran and succeeded; its answer otherwise is never
-  // looked at, so nothing it says reaches an error.
   async function ran(command, args) {
     try {
       return (await host.exec(command, args))?.code === 0;
@@ -52,9 +42,6 @@ export function createVault(host) {
     }
   }
 
-  // What stat says of the file's mode: PRIVATE for 0600, EXPOSED for another
-  // mode, UNKNOWN when it fails or cannot start, which says nothing of who
-  // can read the file. An answer that is not a mode says nothing against it.
   async function privacy() {
     const args =
       host.platform === "macos" ? ["-f", "%Lp", path] : ["-c", "%a", path];
@@ -69,9 +56,6 @@ export function createVault(host) {
     return !/^[0-7]+$/.test(mode) || mode === "600" ? PRIVATE : EXPOSED;
   }
 
-  // Writes `text` over the snapshot; on a stale one, reads again and tries
-  // once more. Herdr replaces the file atomically, so a failed write leaves
-  // the previous file whole. Answers the text it replaced.
   async function write(text) {
     if (snapshot === undefined) await read();
     try {
@@ -85,16 +69,12 @@ export function createVault(host) {
     return replaced;
   }
 
-  // chmod 600, then what stat says; PRIVATE only when both did their part.
   async function settle() {
     const chmodded = await ran("chmod", ["600", path]);
     const state = await privacy();
     return state === PRIVATE && !chmodded ? UNKNOWN : state;
   }
 
-  // The folder 0700 and the file, created empty when absent, 0600, before
-  // any token is written. A folder that cannot be made is UNKNOWN: nothing
-  // says the file is readable.
   async function confirm() {
     if (!(await ran("mkdir", ["-p", folder]))) return UNKNOWN;
     if (!(await ran("chmod", ["700", folder]))) return UNKNOWN;
@@ -102,9 +82,6 @@ export function createVault(host) {
     return settle();
   }
 
-  // An atomic replace can reset the mode; the 0700 folder covers that moment.
-  // A stat that reported another mode keeps that answer when the next one
-  // cannot run.
   async function repair() {
     const first = await privacy();
     if (first === PRIVATE) return PRIVATE;
@@ -112,9 +89,6 @@ export function createVault(host) {
     return state === UNKNOWN && first === EXPOSED ? EXPOSED : state;
   }
 
-  // Puts `before` (null: no file) back where this vault wrote `written`, then
-  // chmod 600 again, which the replace resets. A file another copy wrote
-  // meanwhile is theirs and stays.
   async function restore(before, written) {
     const text = before ?? "";
     try {
@@ -132,8 +106,6 @@ export function createVault(host) {
       return accountsOf(await read());
     },
 
-    // A file stat says others can read keeps no token. When its mode cannot
-    // be read the save is refused and the file holds what it held before.
     async save(accounts) {
       try {
         if (snapshot === undefined) await read();

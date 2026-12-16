@@ -39,7 +39,6 @@ const TERAC = {
 const MAXI_ID = "acme:acct-maxi:org-maxi";
 const TERAC_ID = "acme:acct-maxi:org-terac";
 
-// The `n`th sign-in, as the identity `identity`.
 const signIn = (n, identity = MAXI) => ({
   ok: true,
   credentials: {
@@ -51,8 +50,6 @@ const signIn = (n, identity = MAXI) => ({
   },
 });
 
-// A provider whose sign-ins answer `logins` in turn and whose reads find no
-// windows.
 function acme(logins) {
   return {
     acme: {
@@ -65,7 +62,6 @@ function acme(logins) {
   };
 }
 
-// A program answering as on a machine where every file is 0600.
 const privateExec = (command) =>
   command === "stat"
     ? { code: 0, stdout: "600\n", stderr: "" }
@@ -75,8 +71,6 @@ const published = (host) => host.state["headroom.readings"].accounts;
 
 const run = promisify(execFile);
 
-// A fake host whose programs and files are real, under `home`; a write
-// replaces the file atomically, as Herdr's does, which leaves it 0644.
 function realHost(home, options = {}) {
   const host = fakeHost({
     home,
@@ -497,7 +491,6 @@ test("a stale snapshot is read again and written once more", async () => {
   const store = createStore(host, { providers: acme([signIn(1)]) });
   await store.start();
   await store.connect("acme", {});
-  // Another copy of the mod wrote the file meanwhile.
   host.files[VAULT] = host.files[VAULT].replace('"maxi"', '"Elsewhere"');
   assert.deepEqual(await store.rename(MAXI_ID, "Home"), { ok: true });
   const [only] = await createVault(host).load();
@@ -549,9 +542,6 @@ test("a file that loses 0600 on a later save is left with no token", async () =>
   );
 });
 
-// Programs that cannot say what the file's mode is: a stat refusing its
-// arguments, as macOS's does Linux's `-c`, or one that cannot start. They say
-// nothing about who can read the file.
 const SILENT_STATS = {
   "a stat that exits 1": () => ({
     code: 1,
@@ -563,7 +553,6 @@ const SILENT_STATS = {
   },
 };
 
-// Answers `stat` with `silent()` while `blind.now` is set, 0600 otherwise.
 function blindExec(blind, silent) {
   return (command, args) =>
     command === "stat" && blind.now ? silent() : privateExec(command, args);
@@ -670,7 +659,6 @@ test("a save refused while another copy saved keeps the other copy's vault", asy
   const host = fakeHost({
     exec: (command, args) => {
       if (!blind || command !== "stat") return privateExec(command, args);
-      // Another copy saved between this one's write and its check.
       host.files[VAULT] = theirs;
       return { code: 1, stdout: "", stderr: "" };
     },
@@ -703,7 +691,6 @@ test("a save refused after the vault file was deleted leaves no token", async ()
     ok: false,
     kind: "vault",
   });
-  // Absent, as before the save, or empty: never another value.
   assert.ok([undefined, ""].includes(host.files[VAULT]));
 });
 
@@ -742,8 +729,6 @@ test("changes to the vault run one at a time", async () => {
     ],
   );
 });
-
-// --- No token leaks, for every failure, through Codex's real adapter.
 
 const USERCODE = "https://auth.openai.com/api/accounts/deviceauth/usercode";
 const POLL = "https://auth.openai.com/api/accounts/deviceauth/token";
@@ -888,7 +873,6 @@ for (const [name, fixture] of Object.entries(FIXTURES)) {
   });
 }
 
-// Every text written to the vault, with the programs run before it.
 function recordWrites(host) {
   const writes = [];
   const write = host.writeText;
@@ -967,15 +951,12 @@ test("a file that cannot be made 0600 already at the path keeps no token", async
   );
 });
 
-// --- A save refused after the first one says why, wherever it came from.
-
 const REFUSED_TOAST = {
   title: "Could not keep the logins private, so nothing was stored",
   body: "Accounts may be gone after Herdr restarts.",
   level: "error",
 };
 
-// A host whose file is 0600 until `refuse.now` is set, then never again.
 function losingHost() {
   const refuse = { now: false };
   const host = fakeHost({
@@ -1021,7 +1002,6 @@ test("a refreshed login the vault refuses posts why as an error toast", async ()
   await store.start();
   await store.connect("acme", {});
   refuse.now = true;
-  // Past the login's expiry, so the next read refreshes it first.
   host.clock.now += 3600000;
   await store.tick();
   assert.equal(host.files[VAULT].includes("refresh-secret-9"), false);

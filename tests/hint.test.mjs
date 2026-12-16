@@ -4,7 +4,6 @@ import { moreBelow } from "../mods/headroom/logic/hint.js";
 import { drawn, hintCount, wheel } from "../mods/headroom/logic/hint.js";
 import { NOW, reading } from "./helpers/fakes.mjs";
 
-// Six accounts of 70 px, one after another.
 const SIX = [70, 70, 70, 70, 70, 70];
 
 test("at the top of an area that holds two, four accounts are below", () => {
@@ -29,18 +28,14 @@ test("no accounts have none below", () => {
 });
 
 test("an account cut off by part of its height counts as below", () => {
-  // The area ends 5 px into the third account.
   assert.equal(moreBelow(SIX, 145, 0), 4);
 });
 
 test("accounts drawn from an offset are counted from it", () => {
-  // The rail's accounts start 4 px down: the second ends at 144, past 140.
   assert.equal(moreBelow(SIX, 140, 0, 4), 5);
   assert.equal(moreBelow(SIX, 148, 0, 4), 4);
 });
 
-// A copy drawn as `form` in a block of `size`, with six accounts of both bars:
-// 70 px each in the list, 44 px in the rail.
 function sixAs(form, size, ui = {}) {
   const readings = Array.from({ length: 6 }, (_, i) =>
     reading({ id: `claude:acct-${i}:org-${i}`, label: `account ${i}` }),
@@ -48,8 +43,6 @@ function sixAs(form, size, ui = {}) {
   return { form, size, now: NOW, readings, ui };
 }
 
-// The list fitted to two of them: 165 px under the header for 428 px of
-// accounts, 263 px of overflow. The rail: 102 px for 272 px, 170 px over.
 const LIST = { width: 268, height: 207 };
 const RAIL = { width: 76, height: 103 };
 
@@ -84,11 +77,8 @@ test("a position past the end comes back within it when the block grows", () => 
 });
 
 test("a list drawn again after another form starts from the top", () => {
-  // At the end of the list, the hint is gone.
   const ui = { list: { scrolled: 263 } };
   assert.equal(hintCount(sixAs("list", LIST, ui), "list"), 0);
-  // Folded to the rail for a frame, the list's scroll area is not drawn and
-  // comes back at the top.
   drawn(sixAs("rail", RAIL, ui));
   const back = sixAs("list", LIST, ui);
   drawn(back);

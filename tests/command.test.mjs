@@ -19,7 +19,6 @@ import { fileURLToPath } from "node:url";
 const moduleDir = fileURLToPath(new URL("..", import.meta.url));
 const script = join(moduleDir, "scripts", "install.sh");
 
-// The folder a tool the scripts need is in.
 function toolDir(name) {
   const found = spawnSync("/bin/sh", ["-c", `command -v ${name}`], {
     encoding: "utf8",
@@ -30,7 +29,6 @@ function toolDir(name) {
 }
 const toolPath = [toolDir("jq"), toolDir("git"), "/usr/bin", "/bin"].join(":");
 
-// A fresh temporary folder holding the Herdr home and HOME.
 function sandbox(t) {
   const root = mkdtempSync(join(tmpdir(), "headroom-command-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -44,8 +42,6 @@ function sandbox(t) {
   return box;
 }
 
-// Runs a program with HOME and the Herdr home in the sandbox, and no git
-// configuration but its own.
 function exec(box, file, args = [], { cwd = box.root, env = {} } = {}) {
   const result = spawnSync(file, args, {
     encoding: "utf8",
@@ -90,8 +86,6 @@ function backups(box) {
   return existsSync(dir) ? readdirSync(dir).sort() : [];
 }
 
-// Every file under dir with its content, keyed by relative path; folders end
-// in "/" so an empty folder counts too.
 function snapshot(dir) {
   const files = {};
   const walk = (rel) => {
@@ -109,8 +103,6 @@ function snapshot(dir) {
   return files;
 }
 
-// A copy of this checkout's scripts/ and mods/headroom/. The default name has
-// a space and a quote: a path the command has to carry whole.
 function checkout(box, name = "check out's") {
   const dir = join(box.root, name);
   for (const part of [["scripts"], ["mods", "headroom"]]) {
@@ -131,8 +123,6 @@ function commit(box, dir, file, text) {
   git(box, dir, "commit", "-q", "-m", `add ${file}`);
 }
 
-// An origin repository holding the checkout's files, and a clone of it with
-// the mod installed from the clone.
 function cloned(box) {
   const origin = checkout(box, "origin");
   git(box, origin, "init", "-q", "-b", "main");
@@ -153,13 +143,11 @@ test("an install writes ~/.local/bin/headroom, executable, and names the step", 
   assert.ok(statSync(command(box)).mode & 0o100, "the command is executable");
   assert.match(result.output, /headroom command/i);
   assert.ok(result.output.includes(command(box)), result.output);
-  // Nothing else appears in HOME: no rc file, no other folder.
   assert.deepEqual(Object.keys(snapshot(box.home)), [
     ".local/",
     ".local/bin/",
     ".local/bin/headroom",
   ]);
-  // The command reaches this checkout's scripts/headroom.
   const ran = exec(box, command(box), [], { cwd: box.home });
   assert.equal(ran.status, 2, ran.output);
   assert.match(ran.output, /usage: headroom update/);

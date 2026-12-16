@@ -43,7 +43,6 @@ const FIXTURE = {
 
 const show = (lines) => lines.join("\n");
 
-// The theme's own colours, as Herdr prints them.
 function themeColours(t) {
   const lines = drawSource(
     t,
@@ -134,7 +133,6 @@ test("a dialog whose account is not connected closes itself and removes nothing"
   assert.deepEqual(result.calls, [["closeOverlay", "overlay-1"]]);
 });
 
-// The line of the element with `id` and the lines drawn inside it.
 function subtree(lines, id) {
   const at = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(id)})]`),
@@ -212,8 +210,6 @@ test("Remove is as wide with its spinner as without it", (t) => {
   assert.equal(withSpinner, without, withId(busy, "remove"));
 });
 
-// Draws the dialog, then runs the handler `kind` (`on_click` of the element
-// `id`, or `on_key_down` with `key`) with a cx that records its redraws.
 function pressing(t, kind, { id, key }) {
   return drawActing(
     t,
@@ -266,7 +262,6 @@ test("Enter asks for a redraw once it is removing", (t) => {
   assert.deepEqual(result.calls.slice(0, 2), [["remove", TERAC], ["notify"]]);
 });
 
-// The drawn lines between the title and the detail.
 function between(lines, title) {
   const at = (text) =>
     lines.findIndex((line) => line.trim() === `text ${JSON.stringify(text)}`);

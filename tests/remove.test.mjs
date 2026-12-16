@@ -6,9 +6,6 @@ import { fakeHost, reading } from "./helpers/fakes.mjs";
 const MAXI = "claude:acct-maxi:org-maxi";
 const TERAC = "claude:acct-maxi:org-terac";
 
-// The remove dialog's view of `id`, its store's `remove` answering only when
-// `answer()` is called; `log` holds the store's removes and the host's closes
-// in the order they came.
 function dialog({ id = TERAC, readings } = {}) {
   const log = [];
   const host = fakeHost();

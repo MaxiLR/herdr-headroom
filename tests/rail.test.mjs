@@ -202,7 +202,6 @@ test("before its size is known the rail shows the number", () => {
   assert.equal(showsNumber(null), true);
 });
 
-// Fable's weekly window, at its limit; the row has no bar for it.
 const FABLE = win("7d:fable", 1, WEEKLY_RESET, { atLimit: true });
 const OPUS = win("7d:opus", 1, WEEKLY_RESET, { atLimit: true });
 const GENERAL = [win("7d", 0.41, WEEKLY_RESET), win("5h", 0.62, SHORT_RESET)];

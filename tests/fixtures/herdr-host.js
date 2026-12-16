@@ -1,7 +1,4 @@
-// Stands in for Headroom's main.js in a copy of the mod: builds the host the
-// way a copy does and fails the load when the host does not know which system
-// it runs on. `herdr-app check` loads a mod with no window, as a copy can
-// start before one is open.
+// Stands in for Headroom's main.js in a copy of the mod.
 import { View } from "gpui-kit";
 import { herdrHost } from "./logic/herdr.js";
 

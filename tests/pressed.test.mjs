@@ -17,7 +17,6 @@ const ACCOUNTS = [
   { id: MAXILR, provider: "codex", label: "maxilr", plan: null },
 ];
 
-// maxi signed in; maxi · Terac must sign in again; maxilr signed in.
 const READINGS = [
   reading({ id: MAXI }),
   reading({
@@ -41,17 +40,13 @@ const CODEX_URL = "https://auth.openai.com/codex/device";
 
 const show = (lines) => lines.join("\n");
 
-// The pressed styles as Herdr prints them.
 const ground = (colour) => `:active(.bg[Str(${JSON.stringify(colour)})])`;
 const SOLID = ":active(.opacity[Number(0.72)])";
 const WORD = ":active(.opacity[Number(0.7)])";
 const STOP = ":on_mouse_down_left(fn)";
 
-// The theme's `selected` ground, or null (the test skipped) without Herdr.
 const selectedOf = (t) => themeColour(t, "selected");
 
-// `selected` mixed 6 % toward `foreground`, worked by hand for the two pairs
-// Herdr's themes have (see tests/color.test.mjs).
 const STEP = {
   "#ffffff17 #eeeeef": "#fefefe25",
   "#00000012 #1b1b1e": "#02020220",
@@ -69,16 +64,12 @@ function assertNotPressed(lines, id) {
   assert.ok(!line.includes(":active("), `${id} has a pressed look\n${line}`);
 }
 
-// The element with `id` stops the pointer-down itself.
 function assertStopped(lines, id) {
   const line = withId(lines, id);
   assert.ok(line, `${id} not drawn\n${show(lines)}`);
   assert.ok(line.includes(STOP), `no pointer-down stop on ${id}\n${line}`);
 }
 
-// The element with `id`, or an element around it still inside `outer`,
-// stops the pointer-down: the three dots are a Popover's trigger, and the
-// Popover owns the press on them, so the stop may sit just outside it.
 function assertStoppedAround(lines, id, outer) {
   let k = lines.findIndex((line) => withId([line], id));
   assert.ok(k >= 0, `${id} not drawn\n${show(lines)}`);

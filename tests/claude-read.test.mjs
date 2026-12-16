@@ -29,7 +29,6 @@ const fixture = (name) =>
     readFileSync(new URL(`./fixtures/claude/${name}.json`, import.meta.url)),
   );
 
-// Reads with every request answered 200 with the fixture `name`.
 async function readFixture(name) {
   const host = fakeHost({
     respond: () => ({ status: 200, body: fixture(name) }),

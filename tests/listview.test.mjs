@@ -63,11 +63,8 @@ const DAY = 24 * HOUR;
 const WEEKLY_RESET = NOW + 4 * DAY + 6 * HOUR;
 const SHORT_RESET = NOW + HOUR + 48 * MINUTE;
 
-// Every drawn text joined by spaces, so `41%`, `·` and `4d 6h` drawn apart
-// read `41% · 4d 6h`.
 const sentence = (lines) => texts(lines).join(" ");
 
-// True when the element with `id` is drawn inside the one with `outer`.
 function inside(lines, outer, id) {
   const start = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(outer)})]`),
@@ -469,10 +466,8 @@ test("a fitted list carries the handler that fits it; an unfitted one none", (t)
   );
 });
 
-// Fable, a per-model weekly window, at its limit.
 const fableAtLimit = () => win("7d:fable", 1, WEEKLY_RESET, { atLimit: true });
 
-// The colour the drawn `text` is given by the element around it.
 function colourOf(lines, text) {
   const at = lines.findIndex(
     (line) => line.trim() === `text ${JSON.stringify(text)}`,
@@ -617,9 +612,6 @@ test("Sign in again has room around it, taken back, and keeps its click, underli
   }
 });
 
-// The mark's top sits as far from the highlight's top edge as the numbers'
-// baseline from its bottom edge: 3 px above the label line, 6 px under the
-// numbers. logic/fit.js counts the same padding (`LIST.pt`, `LIST.pb`).
 test("an account row pads 3 px above and 6 px below, 8 px at the sides", (t) => {
   const lines = drawForm(t, "list", { size: SIZE, readings: [reading()] });
   if (!lines) return;
@@ -633,10 +625,8 @@ test("an account row pads 3 px above and 6 px below, 8 px at the sides", (t) => 
   }
 });
 
-// A label of 54 letters: 421.2 px at 13 px, wider than any list.
 const LONG_LABEL = "Personal Claude account for weekends and side projects";
 
-// The line of the element that draws `text`.
 function elementOf(lines, text) {
   const at = lines.findIndex(
     (line) => line.trim() === `text ${JSON.stringify(text)}`,
@@ -682,8 +672,6 @@ test("a list not measured yet is taken as 268 px: the long label carries its too
 });
 
 test("Sign in again shares the label's line: a label that fits alone is cut beside it", (t) => {
-  // 25 letters at 13 px, 195 px: under the 214 px a 268 px list leaves the
-  // label alone, over the 120.2 px it leaves beside Sign in again.
   const label = "Claude for weekend things";
   const lines = drawForm(t, "list", {
     size: SIZE,

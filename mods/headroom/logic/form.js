@@ -1,10 +1,5 @@
-// Which form a copy of the mod takes: the connect dialog or the remove dialog
-// when it was opened as one, the form its props name (the account view only
-// with the account it shows), else the one its block's size suits.
-
 const NAMED = ["list", "rail", "strip", "detail"];
 
-// Narrower than this, the block is a rail; shorter than this, a strip.
 const RAIL_BELOW = 160;
 export const STRIP_BELOW = 48;
 

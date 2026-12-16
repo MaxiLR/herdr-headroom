@@ -53,8 +53,6 @@ const codexAccount = {
   plan: "Pro",
 };
 
-// maxi: Weekly, 5-hour and Weekly · Sonnet, each with a pace mark, and the
-// end of its login.
 const claude = (overrides = {}) =>
   reading({
     loginEndsAt: LOGIN_END,
@@ -87,12 +85,10 @@ const codex = () =>
   });
 
 test("a Claude account with an email, three windows, pace marks and a login end is 404 px", () => {
-  // 38 + 17 + (61 + 58 + 61) + 30 + 28 + 15 + 55 + 39 + 2
   assert.equal(accountHeight(claude(), maxiAccount), 404);
 });
 
 test("a Codex account with two additional limits and no login end is 434 px", () => {
-  // 38 + 17 + (61 + 58 + 58 + 61) + 30 + 15 + 55 + 39 + 2
   assert.equal(accountHeight(codex(), codexAccount), 434);
 });
 
@@ -103,7 +99,6 @@ test("a failed read keeps its bars and login line, without the pace line: 313 px
     fetchedAt: NOW - 12 * MINUTE,
     windows: [win("7d", 0.78, NOW + 2 * DAY), win("5h", 0.91, NOW + HOUR)],
   });
-  // 38 + 17 + (61 + 58) + 28 + 15 + 55 + 39 + 2
   assert.equal(accountHeight(failed, maxiAccount), 313);
 });
 
@@ -112,13 +107,11 @@ test("an account that must sign in again is its header and its login line: 194 p
     status: "signed-out",
     loginEndsAt: NOW - 3 * DAY,
   });
-  // 38 + 17 + 28 + 15 + 55 + 39 + 2
   assert.equal(accountHeight(signedOut, maxiAccount), 194);
 });
 
 test("a first read is its header and one pair of empty tracks: 197 px", () => {
   const first = claude({ status: "stale", fetchedAt: null, windows: [] });
-  // 38 + 17 + (16 + 6 + 6 + 3) + 15 + 55 + 39 + 2
   assert.equal(accountHeight(first, maxiAccount), 197);
 });
 
@@ -127,7 +120,6 @@ test("windows that have not started draw no pace mark and no pace line", () => {
     loginEndsAt: null,
     windows: [win("7d", 0, null), win("5h", 0, null)],
   });
-  // 38 + 17 + (61 + 58) + 15 + 55 + 39 + 2
   assert.equal(accountHeight(idle, maxiAccount), 285);
 });
 

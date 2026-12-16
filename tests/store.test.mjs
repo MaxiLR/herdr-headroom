@@ -9,7 +9,6 @@ const EXCHANGE = "https://auth.openai.com/oauth/token";
 const USAGE = "https://chatgpt.com/backend-api/wham/usage";
 const DEVICE = "https://auth.openai.com/codex/device";
 
-// An unsigned JWT whose payload is `claims`.
 const jwt = (claims) =>
   [
     Buffer.from(JSON.stringify({ alg: "none" })).toString("base64url"),
@@ -33,8 +32,6 @@ const SECRETS = [
   "verifier-1",
 ];
 
-// 5-hour at 62 % resetting at 1794486480 (unix seconds), weekly at 41 %
-// resetting at 1794814200.
 const USAGE_BODY = {
   plan_type: "plus",
   rate_limit: {
@@ -68,9 +65,6 @@ const FIVE_HOUR = {
   atLimit: false,
 };
 
-// OpenAI's side of a Codex sign-in that stays pending for `pending` polls,
-// and the usage endpoint answering `usage` (a response, or a function of the
-// request giving one).
 function openai({
   pending = 2,
   usage = { status: 200, body: USAGE_BODY },
@@ -320,7 +314,6 @@ test("a cancelled sign-in adds no account", async () => {
   );
   assert.deepEqual(result, { ok: false, kind: "cancelled" });
   assert.deepEqual(published(host), { version: 1, accounts: [] });
-  // Cancelled after its third wait, before a third poll.
   assert.equal(host.requests.filter((r) => r.url === POLL).length, 2);
   assert.equal(host.requests.filter((r) => r.url === EXCHANGE).length, 0);
 });
@@ -386,7 +379,6 @@ test("tick reads again once the reading is 5 minutes old, give or take a few sec
 
 test("a read already running is not started twice", async () => {
   const { host, store } = await connected();
-  // Past the 30 seconds in which a manual refresh reads nothing again.
   host.clock.now += 30000;
   await Promise.all([store.refresh(), store.refresh("codex:acct-1:acct-1")]);
   assert.equal(usageRequests(host).length, 2);

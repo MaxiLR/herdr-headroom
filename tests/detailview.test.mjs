@@ -32,13 +32,12 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// Thursday 12 November 2026, 14:30 here; resets and logins in local time.
 const THURSDAY = new Date(2026, 10, 12, 14, 30).getTime();
-const MONDAY_2030 = new Date(2026, 10, 16, 20, 30).getTime(); // in 4d 6h
-const TODAY_1618 = new Date(2026, 10, 12, 16, 18).getTime(); // in 1h 48m
-const SATURDAY_1830 = new Date(2026, 10, 14, 18, 30).getTime(); // in 2d 4h
-const TODAY_1701 = new Date(2026, 10, 12, 17, 1).getTime(); // in 2h 31m
-const TUESDAY_1630 = new Date(2026, 10, 17, 16, 30).getTime(); // in 5d 2h
+const MONDAY_2030 = new Date(2026, 10, 16, 20, 30).getTime();
+const TODAY_1618 = new Date(2026, 10, 12, 16, 18).getTime();
+const SATURDAY_1830 = new Date(2026, 10, 14, 18, 30).getTime();
+const TODAY_1701 = new Date(2026, 10, 12, 17, 1).getTime();
+const TUESDAY_1630 = new Date(2026, 10, 17, 16, 30).getTime();
 const DEC_5 = new Date(2026, 11, 5, 12, 0).getTime();
 const DEC_9 = new Date(2026, 11, 9, 12, 0).getTime();
 
@@ -76,7 +75,6 @@ const ACCOUNTS = [
   },
 ];
 
-// The draft's three accounts; maxi's windows given out of order.
 function maxi(overrides = {}) {
   return reading({
     id: MAXI,
@@ -127,10 +125,8 @@ function draw(t, { width = 380, ...fixture } = {}) {
 
 const show = (lines) => lines.join("\n");
 
-// Every drawn text joined by spaces, so texts drawn apart read as one.
 const sentence = (lines) => texts(lines).join(" ");
 
-// The lines drawn inside the element with `id`.
 function inside(lines, id) {
   const start = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(id)})]`),
@@ -150,12 +146,9 @@ const ids = (lines) =>
     .map((line) => line.match(/:id\[Str\("([^"]*)"\)\]/)?.[1])
     .filter(Boolean);
 
-// The notifications switch's line.
 const notifySwitch = (lines) =>
   lines.find((line) => line.trim().startsWith('Switch "notify"'));
 
-// Where in the drawing `text` is drawn, or the element with `id` when `text`
-// is `{ id }`.
 function at(lines, text) {
   if (typeof text === "object") {
     return lines.findIndex((line) =>
@@ -206,8 +199,6 @@ test("three accounts at 380 px: every window with its numbers, reset and clock t
     "Tue 16:30",
   ]);
 
-  // Each window's bar: full for weekly windows, thin for the 5-hour one,
-  // each with its pace mark.
   assert.match(withId(lines, `bar-${MAXI}-7d`) ?? "", /\.h\[Number\(6/);
   assert.match(withId(lines, `bar-${MAXI}-5h`) ?? "", /\.h\[Number\(3/);
   assert.match(withId(lines, `bar-${MAXI}-7d:sonnet`) ?? "", /\.h\[Number\(6/);
@@ -226,7 +217,6 @@ test("three accounts at 380 px: every window with its numbers, reset and clock t
     ),
     [`bar-${MAXI}-7d`, `bar-${MAXI}-5h`, `bar-${MAXI}-7d:sonnet`],
   );
-  // The bar is under its line.
   assert.ok(
     at(lines, { id: `bar-${MAXI}-7d` }) > at(lines, "Mon 20:30"),
     show(lines),
@@ -339,7 +329,6 @@ test("sign in again: the control, when the login ended, no windows", (t) => {
   assert.ok(drawn.includes("Sign in again"), show(lines));
   assert.ok(drawn.includes("Login ended Nov 9"), show(lines));
   assert.ok(drawn.includes("maxi@example.com"), show(lines));
-  // The footer's own words hold a %; the account holds none.
   assert.doesNotMatch(
     sentence(inside(lines, "account-0")),
     /%|resets/,
@@ -438,7 +427,6 @@ test("a login in its last 3 days says how many days are left, in the account vie
   const drawn = texts(lines);
   assert.ok(drawn.includes("Login ends in 2 days"), show(lines));
   assert.ok(!sentence(lines).includes("Login ends Nov"), show(lines));
-  // The account view says it in the high colour; the detail view the same.
   const account = drawForm(t, "account", {
     props: { form: "account", account: MAXI, overlay: "overlay-1" },
     size: { width: 380, height: 640 },
@@ -471,7 +459,6 @@ test("with no accounts: the header, No accounts yet and the footer", (t) => {
 });
 
 test("a Claude account's first read, its login end known, draws its header lines only", (t) => {
-  // A first read of a Claude account carries the end of its login.
   const lines = draw(t, {
     readings: [
       maxi({
@@ -574,7 +561,6 @@ test("beside the three dots, the arrows, refresh, the switch and Connect account
   assert.ok(texts(lines).includes("Connect account"), show(lines));
 });
 
-// The theme's hover ground, as Herdr prints it.
 function hoverColour(t) {
   const lines = drawSource(
     t,
@@ -694,8 +680,6 @@ test("with no accounts only Connect account, the refresh control, the switch and
   );
 });
 
-// A dimmed arrow is disabled, so its own click never runs to stop the click;
-// it keeps the press from reaching the account instead.
 test("a dimmed arrow keeps a press from reaching its account", (t) => {
   const lines = draw(t, { readings: [maxi(), terac(), maxilr()] });
   if (!lines) return;
@@ -733,8 +717,6 @@ test("Sign in again has room around it, taken back, and keeps its click, underli
   }
 });
 
-// A failed read whose windows are under, at, and before the start of their
-// limits.
 const failedMaxi = () =>
   maxi({
     status: "stale",
@@ -782,8 +764,6 @@ for (const width of [380, 560]) {
   });
 }
 
-// After a press on the refresh control, with a store whose read `read`
-// (skips, runs, settles): the spinner while a read runs, the icon otherwise.
 for (const [read, turning] of [
   ["skips", false],
   ["runs", true],
@@ -876,7 +856,6 @@ test("at 300 px a reset 15 days away drops its date and clock time", (t) => {
   assert.doesNotMatch(all, /Dec 31|19:00/, show(lines));
 });
 
-// Text longer than any place in a 380 px popup can hold.
 const LONG_LABEL = "Personal Claude account for weekends and side projects";
 const LONG_EMAIL = "maximilian.lindner-rodriguez@terac-engineering.example";
 const LONG_WINDOW = "Weekly · Claude Opus with extended thinking and tool use";
@@ -888,7 +867,6 @@ const CONTROLS = new Set([
   "Connect account",
 ]);
 
-// The line of the element that draws `text`.
 function elementOf(lines, text) {
   const at = lines.findIndex(
     (line) => line.trim() === `text ${JSON.stringify(text)}`,
@@ -899,7 +877,6 @@ function elementOf(lines, text) {
 
 const tooltip = (text) => `:tooltip[Str(${JSON.stringify(text)})]`;
 
-// Every tooltip drawn.
 const tooltips = (lines) =>
   lines.flatMap((line) =>
     [...line.matchAll(/:tooltip\[Str\(("(?:[^"\\]|\\.)*")\)\]/g)].map((match) =>
@@ -943,8 +920,6 @@ test("a long plan, a long email beside an organization and a long window name ea
 });
 
 test("from 520 px a window's name has a 120 px column: a name that fits at 380 px is cut there", (t) => {
-  // 16 ASCII letters and a middle dot at 12 px: 128.4 px, over 120 px and
-  // under the 136.8 px the name has beside its numbers at 380 px.
   const name = "Weekly · Opus 4.5";
   const readings = [
     maxi({

@@ -1,5 +1,3 @@
-// A hand-made provider, `acme`, over a fake host: its token and usage
-// endpoints answer what a test scripts, and the host records every request.
 import assert from "node:assert/strict";
 import { createStore } from "../../mods/headroom/logic/store.js";
 import { NOW, fakeHost, win } from "./fakes.mjs";
@@ -8,13 +6,11 @@ export const MINUTE = 60 * 1000;
 export const TOKEN_URL = "https://acme.test/token";
 export const USAGE_URL = "https://acme.test/usage";
 export const LOGIN_TTL_MS = 30 * 24 * 60 * MINUTE;
-// How often an active acme account is read.
 export const ACTIVE_EVERY_MS = 2 * MINUTE;
 
 const HOME = "/home/test/.config/herdr-app";
 export const VAULT = `${HOME}/headroom/vault.json`;
 
-// The stored login of account `n`, its access token expiring in an hour.
 export function login(n, overrides = {}) {
   return {
     id: `acme:acct-${n}:org-${n}`,
@@ -36,7 +32,6 @@ export function login(n, overrides = {}) {
   };
 }
 
-// The windows a usage answer reports: weekly at 41 %, 5-hour at 62 %.
 export const WINDOWS = [
   win("7d", 0.41, NOW + 4 * 24 * 60 * MINUTE),
   win("5h", 0.62, NOW + 108 * MINUTE),
@@ -47,8 +42,6 @@ export const usageOk = (windows = WINDOWS) => ({
   body: { windows },
 });
 
-// A refresh answer giving `access-secret-<n>-new` and `refresh-secret-<n>-new`
-// for an hour.
 export const tokenOk = (host, n) => ({
   status: 200,
   body: {
@@ -58,8 +51,6 @@ export const tokenOk = (host, n) => ({
   },
 });
 
-// The provider: `read` asks USAGE_URL with the access token, `refresh` posts
-// the refresh token to TOKEN_URL.
 function acme() {
   async function call(io, url, options) {
     try {
@@ -105,10 +96,6 @@ function acme() {
   };
 }
 
-// A store over a fake host whose vault holds `accounts`. `usage(request)`
-// and `token(request)` answer the endpoints (`{ status, body }`, a promise of
-// one, or a throw); the usage endpoint answers 200 with WINDOWS and the token
-// endpoint 500 without them.
 export function setup({ accounts = [login(1)], usage, token } = {}) {
   const host = fakeHost({
     respond(request) {
@@ -129,7 +116,6 @@ export const usageRequests = (host) =>
 export const tokenRequests = (host) =>
   host.requests.filter((request) => request.url === TOKEN_URL);
 
-// The access token a usage request carried.
 export const bearerOf = (request) =>
   request.headers.Authorization.replace(/^Bearer /, "");
 
@@ -139,10 +125,8 @@ export const readingOf = (host, id) =>
 
 export const vaultAccounts = (host) => JSON.parse(host.files[VAULT]).accounts;
 
-// Lets every pending promise callback run.
 export const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-// A promise and the function that resolves it.
 export function deferred() {
   let resolve;
   const promise = new Promise((done) => {
@@ -151,15 +135,11 @@ export function deferred() {
   return { promise, resolve };
 }
 
-// No token from the vault, before or after a refresh, is in anything given
-// to the shared state or to a toast.
 export function assertNoToken(host) {
   const given = JSON.stringify([host.sets, host.toasts]);
   assert.doesNotMatch(given, /(access|refresh)-secret/, "a token is shared");
 }
 
-// A store like `setup`'s whose provider's `login` answers `logins` in turn:
-// the sign-ins `connect` gets.
 export function setupSigningIn({ logins = [], ...options } = {}) {
   const { host } = setup(options);
   const provider = {

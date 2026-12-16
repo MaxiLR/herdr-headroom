@@ -1,13 +1,8 @@
-// Codex (a ChatGPT subscription): signs in,
-// refreshes its access token and reads the account's usage windows.
-// The method and the constants follow oh-my-pi's Codex provider (MIT).
 import { base64url, challengeOf } from "../logic/pkce.js";
 
 export const id = "codex";
 export const name = "Codex";
-// A Codex login does not end on its own.
 export const loginTtlMs = null;
-// An active Codex account is read every minute, as Codex's own client does.
 export const activeEveryMs = 60000;
 
 const CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann";
@@ -22,19 +17,16 @@ const DEVICE_URL = "https://auth.openai.com/codex/device";
 const DEVICE_REDIRECT_URI = "https://auth.openai.com/deviceauth/callback";
 const USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
 
-// How long the person has to approve the code.
 const LOGIN_MS = 15 * 60 * 1000;
 const DEFAULT_INTERVAL_S = 5;
 
 const AUTH_CLAIM = "https://api.openai.com/auth";
 const PROFILE_CLAIM = "https://api.openai.com/profile";
 
-// Window lengths in seconds with a name of their own.
 const NAMED_LENGTHS = {
   18000: { id: "5h", label: "5-hour" },
   604800: { id: "7d", label: "Weekly" },
 };
-// Other lengths are named in the largest of these units that divides them.
 const UNITS = [
   { seconds: 86400, id: "d", label: "day" },
   { seconds: 3600, id: "h", label: "hour" },
@@ -42,7 +34,6 @@ const UNITS = [
   { seconds: 1, id: "s", label: "second" },
 ];
 
-// A failure of a known kind, so no message ever carries a response body.
 class Failure {
   constructor(kind) {
     this.kind = kind;
@@ -59,7 +50,6 @@ const isObject = (value) =>
 
 const isText = (value) => typeof value === "string" && value !== "";
 
-// `value` as a finite number, or null.
 function numberOf(value) {
   if (value == null || value === "") return null;
   const number = Number(value);
@@ -94,7 +84,6 @@ function postForm(io, url, fields) {
   });
 }
 
-// The body of a successful response as an object.
 async function objectOf(response) {
   ensure(response.ok);
   const body = await response.json();
@@ -102,15 +91,12 @@ async function objectOf(response) {
   return body;
 }
 
-// A plan as words: `self_serve_business_prolite` reads `Self serve business
-// prolite`. A plan that is not text is null.
 function planWords(plan) {
   if (!isText(plan)) return null;
   const words = plan.replaceAll("_", " ");
   return words[0].toUpperCase() + words.slice(1);
 }
 
-// The payload of a JWT, unverified, or null.
 function claimsOf(token) {
   const part = typeof token === "string" ? token.split(".")[1] : undefined;
   if (!part) return null;
@@ -124,7 +110,6 @@ function claimsOf(token) {
   }
 }
 
-// Who signed in, from the access token's claims, else the id token's.
 function identityOf(tokens) {
   for (const token of [tokens.access_token, tokens.id_token]) {
     const claims = claimsOf(token);
@@ -142,8 +127,6 @@ function identityOf(tokens) {
   throw new Failure("unexpected");
 }
 
-// Waits for the person to approve the device code on OpenAI's page, polling
-// as often as OpenAI asks; the approval, or a failure.
 async function approval(io, device) {
   const interval = numberOf(device.interval);
   const waitMs = (interval > 0 ? interval : DEFAULT_INTERVAL_S) * 1000;
@@ -282,7 +265,6 @@ export async function refresh(credentials, io) {
   }
 }
 
-// The id and label of a window `seconds` long.
 function lengthName(seconds) {
   const named = NAMED_LENGTHS[seconds];
   if (named) return named;
@@ -298,8 +280,6 @@ function resetOf(slot, now) {
   return resetAfter !== null ? now + resetAfter * 1000 : null;
 }
 
-// The windows of one rate limit, longest first, named by `naming(length)`;
-// a reached limit marks the fullest window and any at 100 %.
 function windowsOf(limit, now, naming) {
   if (!isObject(limit)) return [];
   const slots = [limit.primary_window, limit.secondary_window].filter(
@@ -327,7 +307,6 @@ function windowsOf(limit, now, naming) {
     .sort((a, b) => b.durationMs - a.durationMs);
 }
 
-// The windows of a named additional rate limit, for the detail view.
 function additionalWindows(entry, now) {
   if (!isObject(entry) || !isText(entry.limit_name)) return [];
   const slug = entry.limit_name.toLowerCase().replace(/[^a-z0-9]+/g, "-");

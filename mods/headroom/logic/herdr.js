@@ -1,5 +1,3 @@
-// The host built from the `herdr` module's own functions: what a copy of the
-// mod runs on inside Herdr.
 import {
   agents,
   appHome,
@@ -30,8 +28,6 @@ export function herdrHost() {
     run,
     openOverlay,
     closeOverlay,
-    // The runtime's own name for the system ("macos", "linux", "windows"),
-    // known before any window opens; `window()` is null until then.
     platform: () => process.platform,
     agents,
   });

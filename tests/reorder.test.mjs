@@ -1,5 +1,4 @@
-// The detail view's arrows: which way each account can move, and a move
-// changing the stored order and the published one.
+// The detail view's arrows: which way each account can move, and moving it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrowsOf, moveAccount } from "../mods/headroom/logic/detail.js";

@@ -7,7 +7,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// Thursday 12 November 2026, 14:30 here.
 const THURSDAY = new Date(2026, 10, 12, 14, 30).getTime();
 const NOV_9 = new Date(2026, 10, 9, 15, 0).getTime();
 
@@ -70,7 +69,6 @@ const maxilr = reading({
 
 const show = (lines) => lines.join("\n");
 
-// The account view of `account` among the three, after `steps`.
 function act(t, { account = TERAC, readings, ui, steps = "" } = {}) {
   return drawActing(
     t,
@@ -87,7 +85,6 @@ function act(t, { account = TERAC, readings, ui, steps = "" } = {}) {
   );
 }
 
-// The theme's own colours, as Herdr prints them.
 function themeColours(t) {
   const lines = drawSource(
     t,
@@ -105,7 +102,6 @@ export default class Colours extends View {
   return lines ? JSON.parse(texts(lines)[0]) : null;
 }
 
-// The lines drawn inside the element with `id`.
 function inside(lines, id) {
   const start = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(id)})]`),
@@ -180,7 +176,6 @@ test("Rename puts the label's field in the header, without the plan, and renames
   assert.deepEqual(calls, []);
   const fields = inputs(lines);
   assert.equal(fields.length, 1, show(lines));
-  // In the header: before the windows.
   assert.ok(
     lines.indexOf(fields[0]) < at(lines, "account-windows"),
     show(lines),

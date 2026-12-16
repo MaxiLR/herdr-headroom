@@ -1,6 +1,4 @@
 // The detail view's footer: the notifications switch at the left, under it
-// Show in status bar when the layout has the strip's block, and Connect
-// account at the right, a square plus button narrower than 340 px.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -19,7 +17,6 @@ const STRIP = "Show in status bar";
 
 const indent = (line) => line.match(/^\s*/)[0].length;
 
-// The lines of the element whose own line is `at`, its own line first.
 function block(lines, at) {
   const end = lines.findIndex(
     (line, i) =>
@@ -28,8 +25,6 @@ function block(lines, at) {
   return lines.slice(at, end === -1 ? lines.length : end);
 }
 
-// The index of the footer's own line: the child of the view's root that holds
-// the notifications switch.
 function footerAt(lines) {
   const root = lines.findIndex((line) =>
     line.includes(':id[Str("detail-view")]'),
@@ -46,7 +41,6 @@ function footerAt(lines) {
   assert.fail(`no footer holds the switch\n${lines.join("\n")}`);
 }
 
-// The drawn width and height of an element's line, from `.size` or `.w`/`.h`.
 function sizeOf(line) {
   const number = (name) => {
     const found = line.match(
@@ -72,8 +66,6 @@ function fixture(size, layout, notify) {
   };
 }
 
-// The installed layout: the status bar is a row of Herdr's status and the
-// strip's block, which is hidden as installed.
 function installed({ hidden, id = "headroom-strip" } = {}) {
   return {
     id: "root",
@@ -107,7 +99,6 @@ function installed({ hidden, id = "headroom-strip" } = {}) {
   };
 }
 
-// The footer's switches, in order.
 const switches = (footer) => footer.filter((line) => /Switch "/.test(line));
 
 test("narrower than 340 px Connect account is a 30 px square plus right of the switch", (t) => {
@@ -230,8 +221,6 @@ test("300 px wide with the strip's block both switches and the square Connect ac
   assert.deepEqual(sizeOf(connect), { width: 30, height: 30 }, connect);
 });
 
-// The theme's colours by name, as Herdr prints them, or null (the test
-// skipped) when `herdr-app` is not on PATH.
 function colours(t, keys) {
   const found = {};
   for (const key of keys) {
@@ -246,7 +235,6 @@ const ground = (colour) => `.bg[Str(${JSON.stringify(colour)})]`;
 const FADE = ":transition(opacity, 160ms, 0ms, ease-out)";
 const opacity = (on) => `.opacity[Number(${on ? "1.0" : "0.0"})]`;
 
-// Each switch drawn on and off: its id, and the fixture that draws it so.
 const DRAWN = [
   ["notify", true, (size) => fixture(size, undefined, true)],
   ["notify", false, (size) => fixture(size, undefined, false)],
@@ -283,7 +271,6 @@ for (const [id, on, drawn] of DRAWN) {
     assert.ok(knobLayer.includes(opacity(on)), knobLayer);
     assert.ok(knobLayer.includes(FADE), knobLayer);
 
-    // The knob under its layer stays on `muted` and slides on `left`.
     const at2 = lines.indexOf(knobLayer);
     const knob = lines
       .slice(at, at2)
@@ -320,7 +307,6 @@ for (const [id, label, layout] of [
     ]) {
       assert.ok(line.includes(part), `${part}\n${line}`);
     }
-    // The switch stays the one named control.
     assert.doesNotMatch(line, /:role\[|:accessibility_label\[/);
     const within = block(lines, lines.indexOf(line));
     assert.equal(switches(within).length, 1, within.join("\n"));

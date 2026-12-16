@@ -125,7 +125,6 @@ test("tick reads again once a window's reset time has passed", async () => {
   host.clock.now += 2 * MINUTE;
   await store.tick();
   assert.equal(usageRequests(host).length, 2);
-  // That reset is now before the last attempt.
   host.clock.now += MINUTE;
   await store.tick();
   assert.equal(usageRequests(host).length, 2);
@@ -185,11 +184,9 @@ test("a manual refresh says at once whether a read runs, and can still be awaite
     },
   });
   await store.start();
-  // The first starts a read.
   const first = store.refresh();
   assert.equal(first.started, true);
   await settle();
-  // One while that read is still running joins it.
   const joined = store.refresh(ID);
   assert.equal(joined.started, true);
   answer.resolve();
@@ -197,7 +194,6 @@ test("a manual refresh says at once whether a read runs, and can still be awaite
   await first;
   assert.equal(readingOf(host, ID).status, "ok");
   assert.equal(usageRequests(host).length, 1);
-  // One within 30 seconds of it reads nothing.
   host.clock.now += 29999;
   const skipped = store.refresh();
   assert.equal(skipped.started, false);

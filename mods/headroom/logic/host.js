@@ -1,10 +1,3 @@
-// The one surface the mod asks of Herdr and the machine, built from the
-// `herdr` module's functions so that everything else can be tested with a
-// fake of it.
-
-// `api`: `{ fetch, exec, appHome, readTextFile, writeTextFile, shared,
-// setShared, notify, layout, run, openOverlay, closeOverlay, platform,
-// agents }`.
 export function createHost(api) {
   const platform = api.platform();
   return {
@@ -26,7 +19,6 @@ export function createHost(api) {
     hide: (id) => api.run("layout.hide", { id }),
     openOverlay: (spec) => api.openOverlay(spec),
     closeOverlay: (id) => api.closeOverlay(id),
-    // Whether an agent in Herdr is working: usage is being spent.
     working: () => api.agents().some((agent) => agent.status === "working"),
     async openUrl(url) {
       try {

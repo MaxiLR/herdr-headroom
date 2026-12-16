@@ -1,6 +1,3 @@
-// The connect dialog: choose a provider, then sign in on its own page, with
-// Claude's pasted code or Codex's device code. It closes itself once the
-// account is connected.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState } from "gpui-base";
 import {
@@ -20,7 +17,6 @@ import {
   spinner,
 } from "./kit.js";
 
-// Herdr's own chevrons, as its sidebar draws them.
 const BACK = "mods/workspace-chrome/chevron-left.svg";
 const NEXT = "mods/workspace-chrome/chevron-right.svg";
 
@@ -57,8 +53,6 @@ export function open(view, target) {
   });
 }
 
-// The parts of the dialog that are not plain data: the code field, the
-// keyboard handle and the sign-in in progress.
 function liveOf(view) {
   return view.ui.connectLive ?? null;
 }
@@ -98,7 +92,6 @@ export function init(view, cx) {
   else live.handle.focus();
 }
 
-/** Starts signing in to `provider`, anew if a sign-in was under way. */
 export function choose(view, provider, cx, device = false) {
   const live = liveOf(view);
   const state = view.ui.connect;
@@ -137,7 +130,6 @@ function submit(view) {
   live.session.submit(code);
 }
 
-// Back to the choice; the sign-in under way stops.
 function back(view) {
   const live = liveOf(view);
   live?.session?.stop();
@@ -151,7 +143,6 @@ function dismiss(view) {
   view.host.closeOverlay(view.props.overlay);
 }
 
-// The provider whose step is shown; a device code is only ever Codex's.
 function providerOf(state) {
   return state.provider ?? (state.shown?.code ? "codex" : null);
 }
@@ -229,7 +220,6 @@ function header(view, title, withBack, t) {
     .child(div().flex_none().text_size(11).text_color(t.dim).child("Esc"));
 }
 
-// 1. The choice of provider.
 function chooseStep(view, state, t) {
   const error = state.error ? errorText(state.error, null) : null;
   return [
@@ -318,7 +308,6 @@ function pasteStep(view, provider, state, live, t) {
   ];
 }
 
-// 3. Codex: the device code, the address, and the wait.
 function codexStep(view, state, t) {
   const error = state.error ? errorText(state.error, "codex") : null;
   const shown = state.shown;
@@ -361,7 +350,6 @@ function label(text, t) {
   return div().pt(16).pb(7).text_size(11.5).text_color(t.dim).child(text);
 }
 
-// The sign-in address in the terminal font, with Copy and Open.
 function address(view, state, t) {
   const url = state.shown?.url;
   const field = h_flex()
@@ -399,7 +387,6 @@ function address(view, state, t) {
     .child(mini("open-url", "Open", t).on_click(() => view.host.openUrl(url)));
 }
 
-// The device code, large, with Copy; dimmed once the sign-in has failed.
 function codeBox(state, failed, t) {
   const code = state.shown.code;
   return h_flex()
@@ -466,7 +453,6 @@ function errorLine(text, t) {
     .child(text);
 }
 
-// A small control inside a field: Copy or Open.
 function mini(id, text, t) {
   return h_flex()
     .id(id)
@@ -486,7 +472,6 @@ function mini(id, text, t) {
     .child(text);
 }
 
-// Copy: `Copied` for 2 s after a press. One least width holds both words.
 function copyButton(id, what, text, state, t) {
   return mini(id, state.copied === what ? "Copied" : "Copy", t)
     .min_w(58)
@@ -503,7 +488,6 @@ function copyButton(id, what, text, state, t) {
     });
 }
 
-// Cancel, and the primary button when the step has one.
 function buttons(view, primary, t, leading = null) {
   return h_flex()
     .pt(20)
@@ -521,7 +505,6 @@ function buttons(view, primary, t, leading = null) {
     .when(Boolean(primary), (el) => el.child(primary));
 }
 
-// A dialog button; `leading` goes before its text.
 function button(id, text, primary, t, leading = null) {
   return h_flex()
     .id(id)
@@ -541,7 +524,6 @@ function button(id, text, primary, t, leading = null) {
     .child(text);
 }
 
-// Connect; one least width holds its spinner, the gap and the word.
 function connectButton(view, disabled, checking, t) {
   const working = checking
     ? spinner(12, t).text_color(t.solid_foreground)

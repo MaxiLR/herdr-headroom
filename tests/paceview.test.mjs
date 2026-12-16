@@ -3,15 +3,11 @@ import assert from "node:assert/strict";
 import { drawForm, withId } from "./helpers/draw.mjs";
 import { reading } from "./helpers/fakes.mjs";
 
-// A number the element's line sets, as `.top[Number(-3.5)]` sets top to -3.5;
-// NaN when it sets none.
 const measure = (line, name) =>
   Number(
     line?.match(new RegExp(`\\.${name}\\[Number\\((-?[\\d.]+)\\)\\]`))?.[1],
   );
 
-// The pace mark's halo box reaches beyond its bar by the tick's reach plus
-// the 1.5 px halo, above (top) and below (bottom).
 function assertReach(lines, id, px) {
   const line = withId(lines, id);
   assert.ok(line, `${id} missing\n${lines.join("\n")}`);
@@ -19,7 +15,6 @@ function assertReach(lines, id, px) {
   assert.equal(measure(line, "bottom"), -px, `${id}: ${line}`);
 }
 
-// The pair's column: the line just above its full bar.
 function column(lines, id) {
   const at = lines.findIndex((line) => withId([line], `${id}-full`));
   return lines[at - 1];

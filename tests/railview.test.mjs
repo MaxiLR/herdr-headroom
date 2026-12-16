@@ -10,8 +10,6 @@ const DAY = 24 * HOUR;
 const MAC = { width: 76, height: 300 };
 const LINUX = { width: 44, height: 300 };
 
-// maxi at 41 % weekly and 62 % 5-hour; work at 78 % and 91 %; a Codex
-// account with a weekly window alone, at 23 %.
 const THREE = [
   reading(),
   reading({
@@ -188,8 +186,6 @@ test("a fitted rail carries the handler that fits it; an unfitted one none", (t)
   );
 });
 
-// maxi at 41 % weekly and 62 % 5-hour, with Fable's weekly window, which the
-// row has no bar for, at its limit.
 const GENERAL = [
   win("7d", 0.41, NOW + 4 * DAY + 6 * HOUR),
   win("5h", 0.62, NOW + HOUR + 48 * MINUTE),

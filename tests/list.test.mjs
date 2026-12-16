@@ -329,7 +329,6 @@ test("the numbers on screen are the same with and without spend", () => {
   );
 });
 
-// Fable, a per-model weekly window, at its limit.
 const fableAtLimit = () => win("7d:fable", 1, WEEKLY_RESET, { atLimit: true });
 const withFable = (windows = reading().windows) =>
   reading({ windows: [...windows, fableAtLimit()] });

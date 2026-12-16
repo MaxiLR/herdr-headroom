@@ -2,8 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { drawSource, withId } from "./helpers/draw.mjs";
 
-// Draws the kit's pieces in one column. `pieces`: JavaScript for an array of
-// elements, with `t` (the theme) and the kit's exports in scope.
 function drawKit(t, pieces) {
   return drawSource(
     t,
@@ -120,7 +118,6 @@ test("each provider's mark carries the provider's name", (t) => {
   assert.equal(labelled(lines, "Codex").length, 1, all);
 });
 
-// The marks drawn with one theme's colours: `name` is a theme of `themes()`.
 function drawMarks(t, name) {
   return drawKit(
     t,
@@ -172,8 +169,6 @@ test("the spinner and the more icon draw where no asset is installed", (t) => {
   assert.match(all, /svg "mods\/headroom\/icons\/more\.svg"/);
 });
 
-// The pace mark's halo box reaches `reach` + 1.5 px beyond its bar, above
-// (top) and below (bottom): the tick's reach plus the halo.
 const measure = (line, name) =>
   Number(
     line?.match(new RegExp(`\\.${name}\\[Number\\((-?[\\d.]+)\\)\\]`))?.[1],

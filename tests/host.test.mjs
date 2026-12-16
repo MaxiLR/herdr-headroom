@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHost } from "../mods/headroom/logic/host.js";
 
-// The herdr functions createHost is given, recording programs and commands.
 function api({ platform, exec, agents = [] } = {}) {
   const calls = { exec: [], run: [] };
   return {

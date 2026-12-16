@@ -1,6 +1,3 @@
-// What the rail shows of an account: the percent of its tightest window, the
-// words its hover gives, and whether the rail is wide enough for the number.
-
 import { levelOf } from "./levels.js";
 import { rowOf } from "./rows.js";
 import {
@@ -11,13 +8,8 @@ import {
   tagOf,
 } from "./words.js";
 
-/** The narrowest rail, in px, with room for the number beside the mark. */
 export const NUMBER_MIN_WIDTH = 60;
 
-/**
- * The number on `row`'s line: `{ text: "62%", tag: "5h", level }`, or null
- * when the account has nothing to count (signed out, or not read yet).
- */
 export function railNumber(row) {
   if (row.state === "signed-out" || row.tightest === null) return null;
   return {
@@ -27,11 +19,6 @@ export function railNumber(row) {
   };
 }
 
-/**
- * The tooltip, and the spoken name, of `reading`'s account at `now`:
- * `maxi: Weekly 41% · 4d 6h, 5-hour 62% · 1h 48m`, ending with the per-model
- * windows at their limit, the dot's meaning: `…, Fable at limit`.
- */
 export function railTooltip(reading, now) {
   const row = rowOf(reading, now);
   if (row.state === "signed-out") return `${row.label}: Sign in again`;
@@ -60,7 +47,6 @@ export function railTooltip(reading, now) {
     : `${row.label}: ${numbers}, ${row.limitWords}`;
 }
 
-/** True when a rail `width` px wide (null: not measured yet) has the number. */
 export function showsNumber(width) {
   return width == null || width >= NUMBER_MIN_WIDTH;
 }

@@ -1,44 +1,5 @@
 #!/usr/bin/env bash
-# Install the headroom mod into the Herdr home, optionally add it to a personal
-# layout, and install the headroom command that updates it.
-#
-# Usage: scripts/install.sh [--dry-run] [--layout [name]]
-#
-# The Herdr home is $HERDR_APP_HOME, else ~/.config/herdr-app. It must exist:
-# install Herdr and start it once first.
-#
-# A previous install in mods/headroom/ is moved to backups/headroom-<time>/
-# first, outside mods/ so Herdr does not load the backup as a mod. mods/headroom/
-# then holds exactly the files of this checkout's mods/headroom/, without the
-# gpui-kit.d.ts and jsconfig.json Herdr writes itself. The vault in headroom/,
-# beside mods/, is never read, copied or removed. When herdr-app is on PATH,
-# the installed mod is checked with `herdr-app check`. No key is bound.
-#
-# --layout [name] (default herdr-headroom) writes layouts/<name>.json: the
-# home's layouts/main.json with the headroom block added as the last child of
-# sidebar-lists. The block is sized by the mod (props.fit): it starts at 111 px,
-# one account with one bar, and the mod corrects it on its first measure. The
-# first block with the id status (Herdr's workspace-status) is put in a row of
-# its size, keeping its id and content with a weight of 3, beside the strip's
-# block, hidden, with a weight of 2: two fifths of the status bar, 120 to
-# 720 px, across a boundary that drags. Without a status block the layout is
-# written without the strip and the step says so. Nothing else in the layout
-# changes. Herdr lists a layout under its file name
-# and switches only to a name of letters, digits, - or _, so any other name is
-# a usage error, refused before anything changes. It needs jq, never overwrites
-# a layout and never switches to it; it prints the command that does.
-#
-# ~/.local/bin/headroom is the one file written outside the Herdr home: a
-# launcher that runs this checkout's scripts/headroom, so `headroom update`
-# works from any directory. It holds this checkout's path; an install from
-# another checkout points it there. A headroom file this installer did not
-# write is never overwritten, and the step says when ~/.local/bin is not on
-# PATH. Without HOME no command is written, and the step says so.
-#
-# It prints one line per step: a mark, the step and what happened. --dry-run
-# prints what each step would do, with every file it would change, add or
-# remove, and changes nothing. Colors on a terminal only; NO_COLOR turns them
-# off.
+# Installs the headroom mod, an optional layout and the headroom command.
 set -euo pipefail
 
 MODULE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -62,7 +23,6 @@ else
   BOLD="" DIM="" RESET="" RED="" GREEN="" YELLOW="" MAGENTA="" CYAN=""
 fi
 
-# step <ok|plan|warn|fail> <title> <what happened>: one line.
 step() {
   local mark color
   case "$1" in
@@ -75,8 +35,6 @@ step() {
     "$color" "$mark" "$RESET" "$BOLD" "$2" "$RESET" "$DIM" "$3" "$RESET"
 }
 
-# detail <text>: a line under the step above it. A file line ("changed",
-# "added" or "removed", then the file) gets its word in color.
 detail() {
   local color=""
   case "$1" in
@@ -133,14 +91,11 @@ else
     "$BOLD$MAGENTA" "$RESET" "$DIM" "$HERDR_HOME" "$RESET"
 fi
 
-# The files of a mod folder, without the two Herdr writes itself.
 mod_files() {
   (cd "$1" && find . -type f ! -name gpui-kit.d.ts ! -name jsconfig.json |
     sed 's|^\./||' | LC_ALL=C sort)
 }
 
-# What the copy changes in an existing install: one "changed|added|removed
-# <file>" line per file that differs.
 differences() {
   local file
   while IFS= read -r file; do
@@ -152,8 +107,6 @@ differences() {
 
 count="$(mod_files "$SOURCE" | wc -l | tr -d ' ')"
 
-# A previous install is backed up under a name never used. A first install
-# makes no backup.
 backup=""
 changes=""
 if [[ -e "$DEST" ]]; then
@@ -173,10 +126,6 @@ if [[ -e "$DEST" ]]; then
   fi
 fi
 
-# What to do with the layout: write (with the new layout in $layout_json),
-# exists, no-main, invalid, no-lists or no-jq; with write, has_status tells
-# whether the strip went beside the status block. Decided before anything
-# changes, so a dry run reports the same.
 layout_target="$LAYOUTS/$layout_name.json"
 layout_state=""
 layout_json=""
@@ -191,8 +140,6 @@ if [[ $want_layout -eq 1 ]]; then
   elif ! jq -se 'length == 1' "$MAIN" >/dev/null 2>&1; then
     layout_state=invalid
   else
-    # Prints whether a status block was found, then the new layout; nothing
-    # when sidebar-lists is missing.
     layout_json="$(jq --argjson block "$BLOCK" --argjson strip "$STRIP" '
       def fits:
         type == "object" and .id == "sidebar-lists"
@@ -227,7 +174,6 @@ fi
 
 switch_command="herdr-app do layout.switch --name $layout_name"
 
-# layout_report <written|would write>: the layout step's line.
 layout_report() {
   local title="Add the layout $layout_name"
   case "$layout_state" in
@@ -267,9 +213,6 @@ layout_report() {
   esac
 }
 
-# What to do with the command: write, same (it already runs this checkout),
-# foreign (something there this installer did not write) or no-home. Decided
-# before anything changes, so a dry run reports the same.
 launcher="$(
   printf '#!/usr/bin/env bash\n%s\n' "$COMMAND_MARK"
   printf 'checkout=%q\n' "$MODULE_DIR"
@@ -294,7 +237,6 @@ else
   command_state=write
 fi
 
-# command_report <written|would write>: the command step's line.
 command_report() {
   local title="Install the headroom command" mark=ok what
   [[ "$1" == written ]] || mark=plan
@@ -359,7 +301,6 @@ else
 fi
 
 if [[ "$layout_state" == write ]]; then
-  # noclobber: a layout that appeared meanwhile is still never overwritten.
   (set -o noclobber && printf '%s\n' "$layout_json" >"$layout_target")
 fi
 [[ $want_layout -eq 0 ]] || layout_report "written"
@@ -375,7 +316,6 @@ if command -v herdr-app >/dev/null 2>&1; then
   if said="$(herdr-app check "$DEST" 2>&1)"; then
     step ok "Check the installed mod" "herdr-app check passed"
   else
-    # On the same stream as every other step, which decided the colors.
     step fail "Check the installed mod" "herdr-app check failed for $DEST"
     if [[ -n "$said" ]]; then
       while IFS= read -r line; do detail "$line"; done <<<"$said"

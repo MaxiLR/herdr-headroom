@@ -1,10 +1,3 @@
-// The list: a "Limits" header and, per account, its mark and label, the pair
-// of bars (weekly full, 5-hour thin) and one quiet line of numbers. A click on
-// an account opens its account view; the header's control opens the detail
-// view. The header stays; what does not fit scrolls under it, and a hint on
-// the bottom edge says how many accounts are cut off below. A 1 px line on
-// the top edge shows that the boundary drags. Only a block given `props.fit`
-// asks for the height its accounts need, up to two.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openAccount } from "../logic/account.js";
@@ -28,17 +21,13 @@ import {
 const PLUS = "mods/workspace-chrome/plus.svg";
 const CHEVRON = "mods/workspace-chrome/chevron-down.svg";
 
-/** The list's width before it is measured. */
 const UNMEASURED = 268;
-// Its accounts' sides: the content's padding and the account's, 8 px each.
 const SIDES = 32;
 const MARK = 14;
 const GAP = 8;
 const LABEL = 13;
 const NOTE = 11;
 
-// The px the label of `row` has in a list `width` px wide (null: not
-// measured yet): the account's width less the mark and the note beside it.
 function labelPlace(row, width) {
   const note = row.note === null ? 0 : GAP + textWidth(row.note.text, NOTE);
   return (width ?? UNMEASURED) - SIDES - MARK - GAP - note;
@@ -133,8 +122,6 @@ function empty(view) {
     );
 }
 
-// The label line: the mark, the label and, on the right, the row's note. A
-// label that can be cut carries its whole text as a tooltip.
 function labelLine(row, index, view) {
   const t = view.theme;
   const signedOut = row.state === "signed-out";
@@ -172,7 +159,6 @@ function labelLine(row, index, view) {
           .flex_none()
           .text_size(11)
           .text_color(t.accent)
-          // Room around the word, taken back so nothing else moves.
           .px(6)
           .py(5)
           .mx(-6)
@@ -181,7 +167,6 @@ function labelLine(row, index, view) {
           .cursor_pointer()
           .hover((s) => s.underline())
           .active(pressedWord())
-          // A press here does not look like a press on the row.
           .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
           .on_click((_event, cx) => {
             cx.stop_propagation();
@@ -192,10 +177,6 @@ function labelLine(row, index, view) {
     );
 }
 
-// One side of the numbers line: `5-hour 62% · 1h 48m`, the first part in its
-// level's colour, the separators in `dim`. `words`, a reached per-model limit,
-// follow in the critical colour and are cut with an ellipsis when they do not
-// fit.
 function numbers({ word, parts, level }, words, t) {
   const [first, ...rest] = parts;
   const dot = () => div().text_color(t.dim).child("·");
@@ -219,7 +200,6 @@ function numbers({ word, parts, level }, words, t) {
     );
 }
 
-// The week's side, with the words, gives way before the 5-hour side does.
 function numbersLine(left, right, words, t) {
   return h_flex()
     .h(14)
@@ -236,8 +216,6 @@ function numbersLine(left, right, words, t) {
     );
 }
 
-// Fits a block given `props.fit` to its first two accounts; with none, to
-// what its content measures (`content`, null when that did not change).
 function fit(view, content) {
   if (view.readings.length > 0) {
     fitTo(view, listNeeds(view.readings, view.now));
@@ -250,59 +228,53 @@ function account(reading, index, view) {
   const t = view.theme;
   const row = listRowOf(reading, view.now, view.size?.width ?? null);
   const id = `account-${index}`;
-  return (
-    v_flex()
-      .id(id)
-      .role("button")
-      .accessibility_label(row.spoken)
-      .flex_none()
-      .px(8)
-      .pt(3)
-      .pb(6)
-      .rounded(8)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .active(pressedGround(t))
-      .on_click(() => openAccount(view, reading.id))
-      // A reorder can change the first two accounts without changing how tall
-      // all of them are together.
-      .when(Boolean(view.props.fit) && index < 2, (el) =>
-        el.on_size_change(() => fit(view, null)),
-      )
-      .child(labelLine(row, index, view))
-      .when(row.ended !== null, (el) =>
-        el.child(
-          div()
-            .h(14)
-            .text_size(11)
-            .text_color(t.muted)
-            .whitespace_nowrap()
-            .child(row.ended),
+  return v_flex()
+    .id(id)
+    .role("button")
+    .accessibility_label(row.spoken)
+    .flex_none()
+    .px(8)
+    .pt(3)
+    .pb(6)
+    .rounded(8)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .active(pressedGround(t))
+    .on_click(() => openAccount(view, reading.id))
+    .when(Boolean(view.props.fit) && index < 2, (el) =>
+      el.on_size_change(() => fit(view, null)),
+    )
+    .child(labelLine(row, index, view))
+    .when(row.ended !== null, (el) =>
+      el.child(
+        div()
+          .h(14)
+          .text_size(11)
+          .text_color(t.muted)
+          .whitespace_nowrap()
+          .child(row.ended),
+      ),
+    )
+    .when(row.pair !== null, (el) =>
+      el.child(
+        pair(
+          {
+            id: `bar-${reading.id}`,
+            full: row.pair.full,
+            short: row.pair.short,
+            dimmed: row.dimmed,
+          },
+          t,
         ),
-      )
-      .when(row.pair !== null, (el) =>
-        el.child(
-          pair(
-            {
-              id: `bar-${reading.id}`,
-              full: row.pair.full,
-              short: row.pair.short,
-              dimmed: row.dimmed,
-            },
-            t,
-          ),
-        ),
-      )
-      .when(row.numbers !== null, (el) =>
-        el.child(
-          numbersLine(row.numbers.left, row.numbers.right, row.limitWords, t),
-        ),
-      )
-  );
+      ),
+    )
+    .when(row.numbers !== null, (el) =>
+      el.child(
+        numbersLine(row.numbers.left, row.numbers.right, row.limitWords, t),
+      ),
+    );
 }
 
-// "3 more" and Herdr's chevron, centred 11 px above the bottom edge, on a band
-// over the accounts. It is not a control.
 function hint(count, t) {
   return edgeBand({ id: "more-below", height: 31, fade: 8 }, t)
     .role("label")
@@ -357,8 +329,6 @@ export function render(view, cx) {
                 .w_full()
                 .px(8)
                 .pb(LIST_BELOW)
-                // Herdr's scroll area keeps its position to itself: the hint
-                // follows the wheel over the accounts.
                 .on_scroll_wheel((event, cx) => {
                   if (wheel(view, "list", event.delta.y)) cx.notify();
                 })

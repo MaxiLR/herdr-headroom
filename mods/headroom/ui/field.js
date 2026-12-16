@@ -1,13 +1,7 @@
-// The field an account's label is edited in, in place of the label: in the
-// account view's header and on an account's line in the detail view. Enter
-// keeps its text, Esc leaves the label as it was.
+// Inline editor for an account label.
 import { div } from "gpui-kit";
 import { Input, InputState } from "gpui-base";
 
-/**
- * The field's state, holding `label` with all of it selected: `submit()`
- * runs on Enter, `focus(focused)` when the field takes or loses the keyboard.
- */
 export function labelInput(label, { submit, focus }) {
   const input = InputState.new({ value: label });
   input.set_selected_range({ start: 0, end: label.length });
@@ -26,10 +20,6 @@ export function labelInput(label, { submit, focus }) {
   return input;
 }
 
-/**
- * The field of `input`, as wide as it is given: 24 px, `background`, its
- * border in `accent` while it has the keyboard. Esc runs `cancel()`.
- */
 export function labelField(input, { label, focused, cancel }, t) {
   return div()
     .flex_1()
