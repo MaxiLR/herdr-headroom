@@ -91,7 +91,7 @@ export function backToProviders(state) {
  */
 export function startSignIn(
   state,
-  { provider, store, sleep, refresh, connected },
+  { provider, device = false, store, sleep, refresh, connected },
 ) {
   let stopped = false;
   let pending = null;
@@ -142,7 +142,7 @@ export function startSignIn(
   };
 
   // Called at once, so the provider starts now; a throw reads as unexpected.
-  const done = (async () => store.connect(provider, io))()
+  const done = (async () => store.connect(provider, io, { device }))()
     .catch(() => ({ ok: false, kind: "unexpected" }))
     .then((result) => {
       if (stopped) return;

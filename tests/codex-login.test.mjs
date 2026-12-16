@@ -415,18 +415,12 @@ test("the identity's plan reads as words", async () => {
   assert.equal(result.credentials.identity.plan, "Self serve business prolite");
 });
 
-// The browser sign-in.
-
 const AUTHORIZE = "https://auth.openai.com/oauth/authorize";
 const CALLBACK = "http://localhost:1455/auth/callback";
-// `random` below fills its first answer with 1s and its second with 2s.
 const VERIFIER = Buffer.alloc(32, 1).toString("base64url");
 const STATE = Buffer.alloc(32, 2).toString("base64url");
 const BROWSER_SECRETS = [...SECRETS, VERIFIER];
 
-// A browser sign-in where the person pastes `code` (text, null to cancel, or
-// a function of the authorize address's state) and OpenAI answers the
-// exchange with `exchange`, or `respond(request)` answers every request.
 function browserSignIn({
   code,
   exchange = { status: 200, body: TOKENS },

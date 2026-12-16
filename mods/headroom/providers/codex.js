@@ -1,6 +1,7 @@
-// Codex (a ChatGPT subscription): signs in with OpenAI's device code,
+// Codex (a ChatGPT subscription): signs in,
 // refreshes its access token and reads the account's usage windows.
 // The method and the constants follow oh-my-pi's Codex provider (MIT).
+import { base64url, challengeOf } from "../logic/pkce.js";
 
 export const id = "codex";
 export const name = "Codex";
@@ -10,11 +11,15 @@ export const loginTtlMs = null;
 export const activeEveryMs = 60000;
 
 const CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann";
+const AUTHORIZE_URL = "https://auth.openai.com/oauth/authorize";
+const SCOPES = "openid profile email offline_access";
+const CALLBACK = "localhost:1455/auth/callback";
+const CALLBACK_URI = `http://${CALLBACK}`;
 const USERCODE_URL = "https://auth.openai.com/api/accounts/deviceauth/usercode";
 const POLL_URL = "https://auth.openai.com/api/accounts/deviceauth/token";
 const TOKEN_URL = "https://auth.openai.com/oauth/token";
 const DEVICE_URL = "https://auth.openai.com/codex/device";
-const REDIRECT_URI = "https://auth.openai.com/deviceauth/callback";
+const DEVICE_REDIRECT_URI = "https://auth.openai.com/deviceauth/callback";
 const USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
 
 // How long the person has to approve the code.
@@ -161,39 +166,89 @@ async function approval(io, device) {
   }
 }
 
+async function signedIn(io, { code, verifier, redirectUri }) {
+  const response = await postForm(io, TOKEN_URL, {
+    grant_type: "authorization_code",
+    client_id: CLIENT_ID,
+    code,
+    code_verifier: verifier,
+    redirect_uri: redirectUri,
+  });
+  if (response.status >= 400 && response.status < 500) {
+    throw new Failure("rejected");
+  }
+  const tokens = await objectOf(response);
+  const expiresIn = numberOf(tokens.expires_in);
+  ensure(isText(tokens.access_token) && isText(tokens.refresh_token));
+  ensure(expiresIn !== null);
+  const identity = identityOf(tokens);
+  const signedInAt = io.now();
+  return {
+    ok: true,
+    credentials: {
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      expiresAt: signedInAt + expiresIn * 1000,
+      signedInAt,
+      identity,
+    },
+  };
+}
+
+function pastedCode(pasted, state) {
+  const text = String(pasted).trim();
+  const query = text.indexOf("?");
+  if (query === -1) return text;
+  const address = text.slice(0, query).replace(/^http:\/\//, "");
+  const params = new URLSearchParams(text.slice(query + 1).split("#")[0]);
+  if (address !== CALLBACK || params.get("state") !== state) {
+    throw new Failure("state");
+  }
+  if (params.has("error")) throw new Failure("rejected");
+  return params.get("code");
+}
+
 export async function login(io) {
+  try {
+    const verifier = base64url(io.random(32));
+    const state = base64url(io.random(32));
+    const params = new URLSearchParams({
+      response_type: "code",
+      client_id: CLIENT_ID,
+      redirect_uri: CALLBACK_URI,
+      scope: SCOPES,
+      code_challenge: challengeOf(verifier),
+      code_challenge_method: "S256",
+      state,
+      id_token_add_organizations: "true",
+      codex_cli_simplified_flow: "true",
+      originator: "codex_cli_rs",
+    });
+    const url = `${AUTHORIZE_URL}?${params}`;
+    io.present({ url });
+    await io.openUrl(url);
+    const pasted = await io.readCode();
+    if (pasted == null) throw new Failure("cancelled");
+    const code = pastedCode(pasted, state);
+    ensure(isText(code));
+    return await signedIn(io, { code, verifier, redirectUri: CALLBACK_URI });
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+export async function deviceLogin(io) {
   try {
     const device = await objectOf(
       await postJson(io, USERCODE_URL, { client_id: CLIENT_ID }),
     );
     ensure(isText(device.device_auth_id) && isText(device.user_code));
     const approved = await approval(io, device);
-    const response = await postForm(io, TOKEN_URL, {
-      grant_type: "authorization_code",
-      client_id: CLIENT_ID,
+    return await signedIn(io, {
       code: approved.authorization_code,
-      code_verifier: approved.code_verifier,
-      redirect_uri: REDIRECT_URI,
+      verifier: approved.code_verifier,
+      redirectUri: DEVICE_REDIRECT_URI,
     });
-    if (response.status >= 400 && response.status < 500) {
-      throw new Failure("rejected");
-    }
-    const tokens = await objectOf(response);
-    const expiresIn = numberOf(tokens.expires_in);
-    ensure(isText(tokens.access_token) && isText(tokens.refresh_token));
-    ensure(expiresIn !== null);
-    const identity = identityOf(tokens);
-    const signedInAt = io.now();
-    return {
-      ok: true,
-      credentials: {
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-        expiresAt: signedInAt + expiresIn * 1000,
-        signedInAt,
-        identity,
-      },
-    };
   } catch (error) {
     return failed(error);
   }
@@ -338,5 +393,3 @@ export async function read(credentials, io) {
     return failed(error);
   }
 }
-
-export const deviceLogin = login;

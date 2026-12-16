@@ -88,6 +88,7 @@ export function choose(view, provider, cx) {
   cx.spawn(async (cx) => {
     const session = startSignIn(state, {
       provider,
+      device: provider === "codex",
       store,
       sleep: (ms) => cx.sleep(ms),
       refresh: () => cx.notify(),
