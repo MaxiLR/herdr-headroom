@@ -738,3 +738,32 @@ test("DESIGN.md and the kit do not say the step past selected keeps its alpha", 
   assert.doesNotMatch(design, /as translucent as `selected` is/);
   assert.match(design, /alpha[^.]*6 %|6 %[^.]*alpha/);
 });
+
+test("the readings page gives a month window its spend and puts Codex's monthly window after the rate limits", () => {
+  const page = read("docs/readings.md");
+  const spendRow = page
+    .split("\n")
+    .find((line) => line.startsWith("| `spend`"));
+  assert.ok(spendRow, "no `spend` row in the window table");
+  assert.match(spendRow, /`month`/);
+  assert.match(spendRow, /`used`[^|]*`limit`[^|]*`currency`/);
+  assert.match(spendRow, /`"USD"`/);
+  const prose = page.replace(/\s+/g, " ");
+  assert.match(
+    prose,
+    /Codex windows come longest first, then monthly, then the additional limits/,
+  );
+  assert.match(prose, /`version` is `1`/);
+});
+
+test("the glossary's monthly window is a spend limit for both providers and carries the dollars", () => {
+  const glossary = read("CONTEXT.md").replace(/\s+/g, " ");
+  const window = glossary.slice(
+    glossary.indexOf("**Window** — "),
+    glossary.indexOf("**Reading** — "),
+  );
+  assert.match(window, /both providers/);
+  assert.match(window, /amount spent/);
+  assert.match(window, /per-model weekly/);
+  assert.match(window, /additional named limits/);
+});
