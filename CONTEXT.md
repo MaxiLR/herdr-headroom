@@ -81,5 +81,7 @@ view. It closes itself when it opens another view (the detail view, or the
 connect dialog to sign in again) and when its account is no longer connected.
 
 **Connect dialog** — The dialog that signs an account in: choose Claude or
-Codex, then approve on the provider's page in the browser, pasting Claude's
-code or entering Codex's device code. It also signs an account in again.
+Codex, then approve on the provider's page in the browser. Claude's page shows
+a code to paste. Codex signs in through the browser with the pasted address of
+the page it lands on, or with a device code entered on OpenAI's page. It also
+signs an account in again, a Codex account through the browser first.

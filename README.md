@@ -75,7 +75,10 @@ Open **Accounts and settings** (the three dots in the Limits header) and choose
 
 - **Claude**: approve on Claude's page, copy the code it shows and paste it
   into the dialog.
-- **Codex**: the dialog shows a device code; enter it on OpenAI's page.
+- **Codex**: approve on OpenAI's page. Your browser then lands on a page that
+  does not load: copy its address and paste it into the dialog. Or choose
+  **Use a device code instead** and enter the code the dialog shows on OpenAI's
+  page.
 
 A Claude login ends 30 days after sign-in. The row warns during the last 3
 days, and "Sign in again", in the account's view, renews it. A Codex login does
@@ -188,7 +191,9 @@ flowchart TD
 - **Hosts.** It talks to `api.anthropic.com`, `auth.openai.com` and
   `chatgpt.com`, and only to sign in, refresh a token and read usage. Sign-in
   opens `claude.ai`, `platform.claude.com` or `auth.openai.com` in your
-  browser.
+  browser. The Codex browser sign-in ends on a `localhost:1455` address on
+  this computer where nothing listens, so that page does not load; the mod
+  only reads the code from the address you paste.
 - **Logins** are stored in `<Herdr home>/headroom/vault.json`, readable by you
   alone (mode 0600) and outside `mods/`, so sharing the mod folder never
   carries a login. The installer never touches it.
