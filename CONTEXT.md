@@ -7,7 +7,7 @@ organizations is several accounts. Connecting the same account again replaces
 its login.
 
 **Provider** — A service whose usage limits Headroom reads: `claude` (a Claude
-Pro or Max subscription) or `codex` (a ChatGPT subscription). Each is one
+Pro, Max or Enterprise plan) or `codex` (a ChatGPT subscription). Each is one
 adapter in `mods/headroom/providers/` with `login`, `refresh`, `read` and
 `activeEveryMs`, how often its active accounts are read (without one, every
 5 minutes).
@@ -20,6 +20,8 @@ not active is **idle**; one whose last read failed is read as if idle.
 **Window** — One usage limit of an account over a stretch of time, as the
 provider reports it: its length, the share used and when it resets. The
 **5-hour** window (`5h`) and the **weekly** window (`7d`) are the general ones;
+a Claude plan billed by usage (Enterprise) has neither but a **monthly** window
+(`month`), its spend limit, resetting on the 1st at 00:00 UTC;
 a **per-model weekly** window (`7d:<model>`, Claude only) limits one model's
 use over the week. Codex can report windows of other lengths and additional
 named limits. Only the windows a plan has exist.

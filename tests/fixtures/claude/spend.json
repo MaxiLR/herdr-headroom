@@ -1,0 +1,31 @@
+{
+  "five_hour": null,
+  "seven_day": null,
+  "seven_day_oauth_apps": null,
+  "seven_day_opus": null,
+  "seven_day_sonnet": null,
+  "extra_usage": {
+    "is_enabled": true,
+    "monthly_limit": 425000,
+    "used_credits": 4264.0,
+    "utilization": 1.003294117647059,
+    "currency": "USD",
+    "decimal_places": 2,
+    "disabled_reason": null,
+    "user_disabled": false,
+    "spend_limit_reached": false,
+    "credits_can_pay": "unknown",
+    "credits_ever_enabled": true,
+    "daily": null,
+    "weekly": null
+  },
+  "limits": [],
+  "spend": {
+    "used": { "amount_minor": 4264, "currency": "USD", "exponent": 2 },
+    "limit": { "amount_minor": 425000, "currency": "USD", "exponent": 2 },
+    "percent": 1,
+    "severity": "normal",
+    "enabled": true
+  },
+  "member_dashboard_available": true
+}

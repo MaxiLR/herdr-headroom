@@ -22,8 +22,8 @@ usage limits: in the sidebar, in the status bar, or in any block of your layout.
 
 ## Highlights
 
-- **Every account at once.** Claude (Pro or Max) and Codex (ChatGPT)
-  subscriptions side by side, one row each, in the order you choose.
+- **Every account at once.** Claude (Pro, Max or Enterprise) and Codex
+  (ChatGPT) subscriptions side by side, one row each, in the order you choose.
 - **Weekly and 5-hour bars**, with the percent used and the time until each
   window resets.
 - **A pace mark on every bar.** It sits at the share of the window's time that

@@ -36,18 +36,21 @@ A reading:
 
 A window:
 
-| Field          | Meaning                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | Its kind (below).                                                                                                                 |
-| `label`        | Its name: `"5-hour"`, `"Weekly"`, `"Weekly · Opus"`, `"Review Tasks · 90-minute"`.                                                |
-| `durationMs`   | The window's length in ms.                                                                                                        |
-| `usedFraction` | The share used, 0 to 1 (the provider's percent over 100).                                                                         |
-| `resetsAt`     | When it resets, ms since the epoch; `null` when the window has not started.                                                       |
-| `atLimit`      | Claude: the window is at 100 % or more. Codex: the provider says the limit is reached, on its fullest window and on any at 100 %. |
+| Field          | Meaning                                                                                                                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Its kind (below).                                                                                                                                                                                     |
+| `label`        | Its name: `"5-hour"`, `"Weekly"`, `"Weekly · Opus"`, `"Review Tasks · 90-minute"`.                                                                                                                    |
+| `durationMs`   | The window's length in ms.                                                                                                                                                                            |
+| `usedFraction` | The share used, 0 to 1 (the provider's percent over 100).                                                                                                                                             |
+| `resetsAt`     | When it resets, ms since the epoch; `null` when the window has not started.                                                                                                                           |
+| `atLimit`      | Claude: the window is at 100 % or more, and `month` also when the provider says the spend limit is reached. Codex: the provider says the limit is reached, on its fullest window and on any at 100 %. |
 
 Window ids:
 
 - `5h`: the 5-hour window; `7d`: the weekly window.
+- `month`: a Claude plan billed by usage (Enterprise): its monthly spend
+  limit, the share of the dollars spent, resetting on the 1st of the month at
+  00:00 UTC. Only a plan with no 5-hour or weekly window has it.
 - `7d:<model>`: a Claude per-model weekly window, `<model>` the model's name
   in lower case with every run of other characters as `-` (`7d:opus`,
   `7d:sonnet`).
@@ -57,8 +60,8 @@ Window ids:
   case with every run of other characters as `-`
   (`extra:review-tasks:90m`).
 
-Claude windows come weekly, then 5-hour, then per model. Codex windows come
-longest first, then the additional limits.
+Claude windows come weekly, then 5-hour, then monthly, then per model. Codex
+windows come longest first, then the additional limits.
 
 Another mod reads it in its render; Herdr re-renders every mod when shared
 state changes:

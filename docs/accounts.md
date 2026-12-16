@@ -34,7 +34,7 @@ strip) opens the connect dialog. Choose a provider; the mod opens the
 provider's sign-in page in the browser and shows its address with Copy and
 Open.
 
-- **Claude** (a Claude Pro or Max subscription): approve on Claude's page,
+- **Claude** (a Claude Pro, Max or Enterprise plan): approve on Claude's page,
   copy the code it shows and paste it into the dialog. The code with its
   `#state`, the bare code, or the whole address of the page that shows the code
   all work. A code from another sign-in is refused.
