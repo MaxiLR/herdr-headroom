@@ -337,6 +337,8 @@ function additionalWindows(entry, now) {
   }));
 }
 
+const RESET_DRIFT_MS = 3600000;
+
 function utcMonthLengthAt(instant) {
   const day = new Date(instant);
   const year = day.getUTCFullYear();
@@ -355,7 +357,9 @@ function spendWindows(control, now) {
     {
       id: "month",
       label: "Monthly",
-      durationMs: utcMonthLengthAt(resetsAt === null ? now : resetsAt - 1),
+      durationMs: utcMonthLengthAt(
+        resetsAt === null ? now : resetsAt - RESET_DRIFT_MS,
+      ),
       usedFraction: Math.min(1, Math.max(0, used / limit)),
       resetsAt,
       atLimit: control.reached === true || used >= limit,
