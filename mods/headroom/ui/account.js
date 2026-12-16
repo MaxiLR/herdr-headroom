@@ -49,6 +49,7 @@ const WHO_BETWEEN = 2 * WHO.gap + textWidth("·", WHO.size);
 // The windows' sides and the font size of their names.
 const SIDES = 16;
 const NAME = 12;
+const SPEND = { size: 11.5, gap: 12 };
 
 // The tracks of windows not read yet.
 const EMPTY = { fraction: 0, level: "normal", pace: null };
@@ -333,18 +334,7 @@ function windowView(window, k, dimmed, width, t) {
   return v_flex()
     .flex_none()
     .mt(13)
-    .child(
-      div()
-        .h(16)
-        .min_w(0)
-        .truncate()
-        .text_size(NAME)
-        .text_color(t.foreground)
-        .when(canCut(window.name, NAME, width - 2 * SIDES), (el) =>
-          el.tooltip(window.name),
-        )
-        .child(window.name),
-    )
+    .child(nameLine(window, width - 2 * SIDES, t))
     .child(
       div()
         .mt(6)
@@ -392,6 +382,37 @@ function windowView(window, k, dimmed, width, t) {
           el.child(div().flex_none().child(window.clock)),
         ),
     );
+}
+
+function nameLine(window, line, t) {
+  if (window.spend === null) return windowName(div().h(16), window, line, t);
+  const place = line - SPEND.gap - textWidth(window.spend, SPEND.size);
+  return h_flex()
+    .h(16)
+    .gap(SPEND.gap)
+    .items_baseline()
+    .justify_between()
+    .child(windowName(div(), window, place, t))
+    .child(
+      div()
+        .flex_none()
+        .whitespace_nowrap()
+        .text_size(SPEND.size)
+        .text_color(t.muted)
+        .child(window.spend),
+    );
+}
+
+function windowName(el, window, place, t) {
+  return el
+    .min_w(0)
+    .truncate()
+    .text_size(NAME)
+    .text_color(t.foreground)
+    .when(canCut(window.name, NAME, place), (named) =>
+      named.tooltip(window.name),
+    )
+    .child(window.name);
 }
 
 // The first read's pair of empty tracks, no names and no numbers.
