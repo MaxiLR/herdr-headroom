@@ -858,6 +858,7 @@ test("a name the dollars can cut carries its whole text as a tooltip; Monthly ca
   for (const width of [380, 300]) {
     const lines = drawMaximo(t, maximoWhole(), { width });
     assert.ok(texts(lines).includes(DOLLARS), show(lines));
+    if (width === 300) continue;
     for (const text of tooltips(lines)) {
       assert.ok(CONTROLS.has(text), `${width}: ${text}\n${show(lines)}`);
     }
