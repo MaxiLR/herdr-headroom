@@ -31,6 +31,23 @@ const CHOICES = {
   codex: { name: "Codex", line: "Sign in with your ChatGPT account" },
 };
 
+const PASTE_STEPS = {
+  claude: {
+    placeholder: "Paste the code",
+    sentence:
+      "Your browser opened Claude's sign-in page. Approve there, then copy the code it shows you.",
+    field: "Code from Claude",
+    help: "The whole address of the page that shows the code works too.",
+  },
+  codex: {
+    placeholder: "http://localhost:1455/auth/callback?code=…",
+    sentence:
+      "Your browser opened OpenAI's sign-in page. Approve there. Your browser then lands on a page that won't load: copy its address.",
+    field: "Address from your browser",
+    help: "The page says it can't connect. That's expected: its address carries the code. The code alone works too.",
+  },
+};
+
 export function open(view, target) {
   view.host.openOverlay({
     mod: "headroom",
@@ -48,27 +65,32 @@ function liveOf(view) {
 
 export function init(view, cx) {
   if (!view.props.connect || liveOf(view)) return;
-  const input = InputState.new({ placeholder: "Paste the code" });
   const live = {
-    input,
-    focused: false,
+    inputs: {},
+    focused: null,
     handle: cx.focus_handle(),
     session: null,
   };
   view.ui.connectLive = live;
-  input.on("change", (_event, cx) => cx.notify());
-  input.on("focus", (_event, cx) => {
-    live.focused = true;
-    cx.notify();
-  });
-  input.on("blur", (_event, cx) => {
-    live.focused = false;
-    cx.notify();
-  });
-  input.on("submit", (_event, cx) => {
-    submit(view);
-    cx.notify();
-  });
+  for (const provider of PROVIDERS) {
+    const input = InputState.new({
+      placeholder: PASTE_STEPS[provider].placeholder,
+    });
+    live.inputs[provider] = input;
+    input.on("change", (_event, cx) => cx.notify());
+    input.on("focus", (_event, cx) => {
+      live.focused = provider;
+      cx.notify();
+    });
+    input.on("blur", (_event, cx) => {
+      if (live.focused === provider) live.focused = null;
+      cx.notify();
+    });
+    input.on("submit", (_event, cx) => {
+      submit(view);
+      cx.notify();
+    });
+  }
   if (view.ui.connect) return;
   view.ui.connect = dialogState();
   const provider = view.props.connect.provider;
@@ -77,18 +99,19 @@ export function init(view, cx) {
 }
 
 /** Starts signing in to `provider`, anew if a sign-in was under way. */
-export function choose(view, provider, cx) {
+export function choose(view, provider, cx, device = false) {
   const live = liveOf(view);
   const state = view.ui.connect;
   if (!live || !state) return;
   live.session?.stop();
-  live.input.set_value("");
+  const input = device ? null : live.inputs[provider];
+  input?.set_value("");
   const { store, host } = view;
   const overlay = view.props.overlay;
   cx.spawn(async (cx) => {
     const session = startSignIn(state, {
       provider,
-      device: provider === "codex",
+      device,
       store,
       sleep: (ms) => cx.sleep(ms),
       refresh: () => cx.notify(),
@@ -97,7 +120,7 @@ export function choose(view, provider, cx) {
     live.session = session;
     await session.done;
   });
-  if (provider === "claude") live.input.focus();
+  if (input) input.focus();
   else live.handle.focus();
 }
 
@@ -106,10 +129,10 @@ export function close(view, cx) {
   liveOf(view)?.session?.stop();
 }
 
-// Hands the pasted code to Claude's sign-in.
 function submit(view) {
   const live = liveOf(view);
-  const code = live?.input.value().trim() ?? "";
+  const input = live?.inputs[view.ui.connect?.provider];
+  const code = input?.value().trim() ?? "";
   if (!code || !live.session) return;
   live.session.submit(code);
 }
@@ -141,12 +164,11 @@ export function render(view, cx) {
   const title = provider
     ? `Connect ${CHOICES[provider].name}`
     : "Connect an account";
-  const body =
-    provider === "claude"
-      ? claudeStep(view, state, live, t)
-      : provider === "codex"
-        ? codexStep(view, state, t)
-        : chooseStep(view, state, t);
+  const body = !provider
+    ? chooseStep(view, state, t)
+    : provider === "codex" && (state.device || state.shown?.code)
+      ? codexStep(view, state, t)
+      : pasteStep(view, provider, state, live, t);
   return v_flex()
     .id("connect-dialog")
     .when(Boolean(live), (el) => el.track_focus(live.handle))
@@ -257,44 +279,41 @@ function choice(view, provider, t) {
     .child(svg(NEXT).size(14).flex_none().text_color(t.dim));
 }
 
-// 2. Claude: the address, then the pasted code.
-function claudeStep(view, state, live, t) {
-  const error = state.error ? errorText(state.error, "claude") : null;
-  const code = live?.input.value().trim() ?? "";
+function pasteStep(view, provider, state, live, t) {
+  const words = PASTE_STEPS[provider];
+  const error = state.error ? errorText(state.error, provider) : null;
+  const input = live?.inputs[provider];
+  const code = input?.value().trim() ?? "";
   return [
-    sentence(
-      "Your browser opened Claude's sign-in page. Approve there, then copy the code it shows you.",
-      t,
-    ),
+    sentence(words.sentence, t),
     label("Sign-in address", t),
     address(view, state, t),
-    label("Code from Claude", t),
-    ...(live
+    label(words.field, t),
+    ...(input
       ? [
-          Input.new(live.input)
-            .accessibility_label("Code from Claude")
+          Input.new(input)
+            .accessibility_label(words.field)
             .h(36)
             .px(10)
             .rounded(9)
             .border_1()
-            .border_color(live.focused ? t.accent : t.input)
+            .border_color(live.focused === provider ? t.accent : t.input)
             .bg(t.background)
             .text_size(12.8)
             .text_color(t.foreground),
         ]
       : []),
-    div()
-      .pt(6)
-      .text_size(11.5)
-      .text_color(t.muted)
-      .child("The whole address of the page that shows the code works too."),
+    div().pt(6).text_size(11.5).text_color(t.muted).child(words.help),
     ...(error ? [errorLine(error, t)] : []),
     buttons(
       view,
       error
-        ? startAgain(view, "claude", t)
+        ? startAgain(view, provider, false, t)
         : connectButton(view, !code || state.checking, state.checking, t),
       t,
+      provider === "codex"
+        ? switchWord(view, "use-device", "Use a device code instead", true, t)
+        : null,
     ),
   ];
 }
@@ -317,7 +336,20 @@ function codexStep(view, state, t) {
     parts.push(label("Sign-in address", t), address(view, state, t));
   }
   if (!error) parts.push(waiting(view, state, t));
-  parts.push(buttons(view, error ? startAgain(view, "codex", t) : null, t));
+  parts.push(
+    buttons(
+      view,
+      error ? startAgain(view, "codex", true, t) : null,
+      t,
+      switchWord(
+        view,
+        "use-browser",
+        "Sign in with the browser instead",
+        false,
+        t,
+      ),
+    ),
+  );
   return parts;
 }
 
@@ -472,11 +504,13 @@ function copyButton(id, what, text, state, t) {
 }
 
 // Cancel, and the primary button when the step has one.
-function buttons(view, primary, t) {
+function buttons(view, primary, t, leading = null) {
   return h_flex()
     .pt(20)
     .gap(8)
+    .items_center()
     .justify_end()
+    .when(Boolean(leading), (el) => el.child(leading))
     .child(
       button("cancel", "Cancel", false, t)
         .cursor_pointer()
@@ -529,13 +563,35 @@ function connectButton(view, disabled, checking, t) {
     );
 }
 
-function startAgain(view, provider, t) {
+function startAgain(view, provider, device, t) {
   return button("start-again", "Start again", true, t)
     .cursor_pointer()
     .hover((s) => s.opacity(0.88))
     .active(pressedSolid())
     .on_click((_event, cx) => {
-      choose(view, provider, cx);
+      choose(view, provider, cx, device);
       cx.notify();
     });
+}
+
+function switchWord(view, id, text, device, t) {
+  return div()
+    .id(id)
+    .role("button")
+    .mr_auto()
+    .ml(-6)
+    .px(6)
+    .py(5)
+    .rounded(6)
+    .text_size(12)
+    .text_color(t.muted)
+    .underline()
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover).text_color(t.foreground))
+    .active(pressedGround(t))
+    .on_click((_event, cx) => {
+      choose(view, "codex", cx, device);
+      cx.notify();
+    })
+    .child(text);
 }

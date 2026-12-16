@@ -7,7 +7,8 @@ const PAGE_OWNER = { claude: "Claude", codex: "OpenAI" };
 
 // The line each failure reads as; `cancelled` reads as none.
 const ERRORS = {
-  state: () => "That code is from another sign-in. Start again.",
+  state: (provider) =>
+    `That ${provider === "codex" ? "address" : "code"} is from another sign-in. Start again.`,
   rejected: (provider) =>
     `${PAGE_OWNER[provider] ?? "The provider"} did not accept the code.`,
   timeout: () => "The sign-in timed out. Start again.",
@@ -41,6 +42,7 @@ export function dialogState(provider = null) {
     checking: false,
     closed: false,
     copied: null,
+    device: false,
   };
 }
 
@@ -98,6 +100,7 @@ export function startSignIn(
   let waiting = null;
 
   state.provider = provider;
+  state.device = device;
   state.shown = null;
   state.error = null;
   state.checking = false;
