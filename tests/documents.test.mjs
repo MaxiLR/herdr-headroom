@@ -767,3 +767,139 @@ test("the glossary's monthly window is a spend limit for both providers and carr
   assert.match(window, /per-model weekly/);
   assert.match(window, /additional named limits/);
 });
+
+test("the README signs in to Codex through the browser, with the device code as the second choice", () => {
+  const connect = section(read("README.md"), "Connect an account").replace(
+    /\s+/g,
+    " ",
+  );
+  const codex = connect.slice(connect.indexOf("**Codex**"));
+  assert.match(codex, /approve/i);
+  assert.match(codex, /address/);
+  assert.match(codex, /does not load/);
+  assert.match(codex, /paste/);
+  assert.match(codex, /device code/);
+  assert.ok(
+    codex.indexOf("paste") < codex.indexOf("device code"),
+    "the browser sign-in comes before the device code",
+  );
+  const privacy = section(read("README.md"), "Privacy and security").replace(
+    /\s+/g,
+    " ",
+  );
+  const hosts = privacy.slice(privacy.indexOf("**Hosts.**"));
+  assert.match(hosts, /`localhost:1455`[^.]*this computer[^.]*nothing listens/);
+});
+
+test("the accounts page describes both Codex sign-ins and opens the browser one to sign in again", () => {
+  const connecting = section(
+    read("docs/accounts.md"),
+    "Connecting accounts",
+  ).replace(/\s+/g, " ");
+  const codex = connecting.slice(
+    connecting.indexOf("**Codex**"),
+    connecting.indexOf("Connecting an account that is already connected"),
+  );
+  assert.match(codex, /address/);
+  assert.match(codex, /does not load/);
+  assert.match(codex, /bare code/);
+  assert.match(codex, /address from another sign-in is refused/);
+  assert.match(codex, /"Use a device code instead"/);
+  assert.match(codex, /device code/);
+  assert.match(codex, /15 minutes/);
+  assert.match(connecting, /Sign in again"[^.]*Codex account[^.]*browser/);
+});
+
+test("the privacy page lists the Codex browser sign-in's addresses and what the token exchange sends", () => {
+  const hosts = section(read("docs/privacy.md"), "Hosts");
+  const rows = hosts.split("\n").filter((line) => line.startsWith("| `"));
+  const row = (address) => {
+    const found = rows.find((line) => line.includes(`\`${address}\``));
+    assert.ok(found, `no row for ${address}`);
+    return found;
+  };
+  assert.match(
+    row("https://auth.openai.com/oauth/authorize"),
+    /In the browser only/,
+  );
+  const callback = row("http://localhost:1455/auth/callback");
+  assert.match(callback, /after approval/);
+  assert.match(callback, /[Nn]othing listens/);
+  assert.match(callback, /never contacts/);
+  const token = row("POST https://auth.openai.com/oauth/token");
+  for (const field of [
+    "grant_type",
+    "client_id",
+    "code",
+    "code_verifier",
+    "redirect_uri",
+  ]) {
+    assert.match(token, new RegExp(`\`${field}\``), field);
+  }
+  for (const address of [
+    "POST https://auth.openai.com/api/accounts/deviceauth/usercode",
+    "https://auth.openai.com/codex/device",
+    "POST https://auth.openai.com/api/accounts/deviceauth/token",
+  ]) {
+    assert.match(row(address), /device-code sign-in/, address);
+  }
+  const prose = hosts
+    .split("\n")
+    .filter((line) => !line.startsWith("|"))
+    .join(" ")
+    .replace(/\s+/g, " ");
+  assert.match(
+    prose,
+    /`https:\/\/auth\.openai\.com\/deviceauth\/callback`[^.]*device-code[^.]*never opened/,
+  );
+  assert.match(
+    prose,
+    /`http:\/\/localhost:1455\/auth\/callback`[^.]*browser sign-in/,
+  );
+});
+
+test("the glossary's connect dialog signs Codex in through the browser or with a device code", () => {
+  const glossary = read("CONTEXT.md").replace(/\s+/g, " ");
+  const dialog = glossary.slice(glossary.indexOf("**Connect dialog** — "));
+  assert.match(dialog, /^\*\*Connect dialog\*\* — /);
+  assert.match(dialog, /Codex[^.]*browser[^.]*pasted address[^.]*device code/);
+});
+
+test("RECIPE.md gives a far reset its date, the Monthly window its sources and dollars, and Codex both sign-ins", () => {
+  const recipe = read("RECIPE.md").replace(/\s+/g, " ");
+  assert.match(recipe, /more than 6 days[^.]*`Dec 31 19:00`/);
+  assert.match(recipe, /`16:20`/);
+  assert.match(recipe, /`Mon 20:30`/);
+  const built = section(read("RECIPE.md"), "Built from").replace(/\s+/g, " ");
+  assert.match(built, /`extra_usage`/);
+  assert.match(built, /`spend_control\.individual_limit`/);
+  assert.match(built, /`spend: \{ used, limit, currency \}`/);
+  assert.match(built, /`https:\/\/auth\.openai\.com\/oauth\/authorize`/);
+  assert.match(
+    built,
+    /`http:\/\/localhost:1455\/auth\/callback`[^.]*nothing listens/,
+  );
+  assert.match(built, /`code_verifier`/);
+  const detail = recipePart("Detail view", "Account view");
+  assert.match(detail, /"\$42\.64 of \$4,250\.00 spent"/);
+  assert.match(detail, /dollars[^.]*before the clock time/);
+  assert.match(detail, /time 84 px/);
+  const account = recipePart("Account view", "Remove dialog");
+  assert.match(account, /"\$42\.64 of \$4,250\.00 spent"/);
+  const dialog = recipePart("Connect dialog", "Levels.");
+  assert.match(dialog, /"Use a device code instead"/);
+  assert.match(dialog, /"Sign in with the browser instead"/);
+  assert.match(dialog, /Sign in again[^.]*browser step/);
+  const behaves = section(read("RECIPE.md"), "How it behaves").replace(
+    /\s+/g,
+    " ",
+  );
+  const hovers = behaves.slice(
+    behaves.indexOf("**Hovers.**"),
+    behaves.indexOf("**Presses.**"),
+  );
+  assert.match(hovers, /`work: Monthly 1% · \$42\.64 of \$4,250\.00 spent · /);
+  assert.match(recipe, /spoken[^.]*dollars|dollars[^.]*spoken/);
+  const done = section(read("RECIPE.md"), "Done when").replace(/\s+/g, " ");
+  assert.match(done, /Codex account through the browser/);
+});
