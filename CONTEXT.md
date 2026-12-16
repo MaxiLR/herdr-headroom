@@ -20,8 +20,10 @@ not active is **idle**; one whose last read failed is read as if idle.
 **Window** — One usage limit of an account over a stretch of time, as the
 provider reports it: its length, the share used and when it resets. The
 **5-hour** window (`5h`) and the **weekly** window (`7d`) are the general ones;
-a Claude plan billed by usage (Enterprise) has neither but a **monthly** window
-(`month`), its spend limit, resetting on the 1st at 00:00 UTC;
+a **monthly** window (`month`) is a spend limit for both providers and carries
+the amount spent and the limit: a Claude plan billed by usage (Enterprise) has
+it instead of both, resetting on the 1st at 00:00 UTC, and a Codex workspace
+member with a monthly spend limit has it, resetting when OpenAI says;
 a **per-model weekly** window (`7d:<model>`, Claude only) limits one model's
 use over the week. Codex can report windows of other lengths and additional
 named limits. Only the windows a plan has exist.
