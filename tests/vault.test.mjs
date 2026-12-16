@@ -859,7 +859,9 @@ for (const [name, fixture] of Object.entries(FIXTURES)) {
       }
     };
     await attempt(() => store.start());
-    await attempt(() => store.connect("codex", loginIo(host)));
+    await attempt(() =>
+      store.connect("codex", loginIo(host), { device: true }),
+    );
     const [first] = store.accounts();
     if (first) {
       await attempt(() => store.refresh());

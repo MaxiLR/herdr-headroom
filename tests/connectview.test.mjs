@@ -282,8 +282,8 @@ export default class Draw extends View {
     this.calls = calls;
     const store = {
       accounts: () => [],
-      connect(provider, io) {
-        calls.push({ provider, io });
+      connect(provider, io, options) {
+        calls.push({ provider, io, options });
         return new Promise(() => {});
       },
     };
@@ -311,6 +311,7 @@ export default class Draw extends View {
           .join(",")
       : "none";
     this.open = io ? String(io.cancelled()) : "none";
+    this.device = String(calls[0]?.options?.device);
     form.close(this.view, cx);
     this.closed = io ? String(io.cancelled()) : "none";
   }
@@ -322,7 +323,8 @@ export default class Draw extends View {
       .child("calls: " + this.calls.map((call) => call.provider).join(","))
       .child("functions: " + this.functions)
       .child("cancelled while open: " + this.open)
-      .child("cancelled after close: " + this.closed);
+      .child("cancelled after close: " + this.closed)
+      .child("device code: " + this.device);
   }
 }
 `,
@@ -335,4 +337,5 @@ export default class Draw extends View {
   assert.ok(drawn.includes("functions: cancelled,present,readCode,sleep"), all);
   assert.ok(drawn.includes("cancelled while open: false"), all);
   assert.ok(drawn.includes("cancelled after close: true"), all);
+  assert.ok(drawn.includes("device code: true"), all);
 });

@@ -48,9 +48,9 @@ function standInStore() {
   const calls = [];
   return {
     calls,
-    connect(provider, io) {
+    connect(provider, io, options) {
       return new Promise((resolve) => {
-        calls.push({ provider, io, finish: resolve });
+        calls.push({ provider, io, options, finish: resolve });
       });
     },
   };
@@ -88,6 +88,14 @@ test("choosing Codex hands the store the four sign-in functions", () => {
     assert.equal(typeof io[name], "function", name);
   }
   assert.equal(io.cancelled(), false);
+});
+
+test("a sign-in hands the store whether to use the device code", () => {
+  assert.deepEqual(begin("codex", { device: true }).store.calls[0].options, {
+    device: true,
+  });
+  assert.deepEqual(begin("codex").store.calls[0].options, { device: false });
+  assert.deepEqual(begin("claude").store.calls[0].options, { device: false });
 });
 
 test("stopping a sign-in cancels it and a waiting readCode gets null", async () => {

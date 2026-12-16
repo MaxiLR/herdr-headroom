@@ -338,3 +338,5 @@ export async function read(credentials, io) {
     return failed(error);
   }
 }
+
+export const deviceLogin = login;
