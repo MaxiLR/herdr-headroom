@@ -720,6 +720,7 @@ const MAXIMO_ACCOUNT = {
 };
 const SPENT = { used: 25.709951996803284, limit: 4250, currency: "USD" };
 const DOLLARS = "$25.71 of $4,250.00 spent";
+const HEADER_CUT_AT_300 = new Set(["maximo.luceroruiz", "Ent26"]);
 const JAN_1_UTC = Date.UTC(2027, 0, 1);
 
 function monthly({ spend = SPENT, ...overrides } = {}) {
@@ -858,9 +859,10 @@ test("a name the dollars can cut carries its whole text as a tooltip; Monthly ca
   for (const width of [380, 300]) {
     const lines = drawMaximo(t, maximoWhole(), { width });
     assert.ok(texts(lines).includes(DOLLARS), show(lines));
-    if (width === 300) continue;
+    const allowed =
+      width === 300 ? HEADER_CUT_AT_300.union(CONTROLS) : CONTROLS;
     for (const text of tooltips(lines)) {
-      assert.ok(CONTROLS.has(text), `${width}: ${text}\n${show(lines)}`);
+      assert.ok(allowed.has(text), `${width}: ${text}\n${show(lines)}`);
     }
   }
 });
