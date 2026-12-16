@@ -1,0 +1,19 @@
+{
+  "plan_type": "ent26",
+  "rate_limit": null,
+  "additional_rate_limits": null,
+  "spend_control": {
+    "reached": false,
+    "individual_limit": {
+      "source": "workspace_spend_controls",
+      "unit": "usd",
+      "limit": "4250",
+      "used": "25.709951996803284",
+      "remaining": "4224.290048003197",
+      "used_percent": 1,
+      "remaining_percent": 99,
+      "reset_after_seconds": 1308806,
+      "reset_at": 1798761600
+    }
+  }
+}
