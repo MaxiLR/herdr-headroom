@@ -355,6 +355,7 @@ const BROWSER_SENTENCE =
 const BROWSER_HELP =
   "The page says it can't connect. That's expected: its address carries the code. The code alone works too.";
 
+// Whether `expected` appear in `drawn` in this order, other texts between.
 function inOrder(drawn, expected) {
   let at = -1;
   for (const text of expected) {
@@ -543,6 +544,12 @@ test("Sign in again for a Codex account starts at the browser step", (t) => {
   assert.ok(!drawn.includes("Asking OpenAI for a code"), all);
 });
 
+// Runs the dialog through `steps` (JavaScript, run once the module loads,
+// with `view`, `cx`, `form`, `calls`, `fields`, `focused`, `click(id)`,
+// `settle()` and `note(text)` in scope), then draws its notes and the dialog.
+// The store records each `connect` as `{ provider, io, options, finish }`
+// and leaves it waiting; `fields` are the text fields the dialog made, with
+// their placeholder; `focused` names what took the keyboard, in order.
 function drawFlow(t, steps, connect = {}) {
   const lines = drawSource(
     t,
