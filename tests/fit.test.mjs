@@ -15,12 +15,10 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// An account with both bars, under its own label.
 function both(label) {
   return reading({ id: `claude:acct-${label}:org`, label });
 }
 
-// An account whose plan has the weekly window alone: one bar.
 function weeklyOnly(label) {
   return reading({
     id: `codex:acct-${label}`,
@@ -30,7 +28,6 @@ function weeklyOnly(label) {
   });
 }
 
-// An account that must sign in again.
 function signedOut(label) {
   return reading({
     id: `claude:acct-${label}:org`,
@@ -41,7 +38,6 @@ function signedOut(label) {
   });
 }
 
-// An account connected but not read yet.
 function unread(label) {
   return reading({
     id: `claude:acct-${label}:org`,
@@ -52,13 +48,11 @@ function unread(label) {
   });
 }
 
-// A view as main.js hands it to a form, over a host that records resizes.
 function fitted(props = { fit: "headroom" }) {
   const host = fakeHost();
   return { view: { props, host, ui: {} }, host };
 }
 
-// What a fitted list block asks for `readings`, once fitted from scratch.
 function listAsks(readings) {
   const { view, host } = fitted();
   fitTo(view, listNeeds(readings, NOW));
@@ -151,9 +145,6 @@ test("without props.fit nothing is resized", () => {
   assert.deepEqual(host.resizes, []);
 });
 
-// A folded sidebar's rail can need less than a strip's height. Fitted to
-// that, the block would stay a strip once the sidebar unfolds, and the strip
-// never fits it again.
 test("a rail that needs less than 48 asks for 48, so it unfolds to the list", () => {
   assert.equal(FIT_MIN, 48);
   assert.equal(railNeeds([signedOut("old")], NOW), 1 + 4 + 28 + 4);
@@ -164,8 +155,6 @@ test("a rail that needs less than 48 asks for 48, so it unfolds to the list", ()
   );
 });
 
-// A copy of the mod as it starts in the layout `layout`: a fresh `ui` over
-// `host`, whose shared state Herdr keeps across restarts.
 function copyOn(host, props = { fit: "headroom" }) {
   return { props, host, ui: {} };
 }
@@ -194,7 +183,6 @@ test("the same view fitted again to the same height asks nothing", () => {
   assert.equal(host.sets.length, 1);
 });
 
-// A restart: the block was dragged since, and the new copy must not undo it.
 test("a new copy over a remembered height asks nothing", () => {
   const host = inLayout("herdr-headroom");
   host.state["headroom.fit"] = { "herdr-headroom": { headroom: 111 } };

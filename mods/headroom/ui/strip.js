@@ -1,9 +1,4 @@
-// The strip: the block in a status bar, under 48 px tall. One line with an
-// item per account: its mark, its label, its pair of bars and the percent of
-// its tightest window. A rule sets it apart from a block before it in its
-// row; labels, then bars, give way when the line is too narrow, and the
-// accounts that still do not fit are left out and counted in "+N". A click
-// on an account opens its account view; the strip never resizes its block.
+// The strip: the block in a status bar, under 48 px tall.
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openAccount } from "../logic/account.js";
@@ -21,17 +16,12 @@ import {
 import { open as openConnect } from "./connect.js";
 import { dotted, levelText, mark, pair, pressedGround } from "./kit.js";
 
-// A signed-out account's mark is faded; a failed read's bars are dimmed by
-// the pair itself.
 const SIGNED_OUT_MARK = 0.45;
 
-// An empty track, so a first read still shows where its bar will be.
 const UNREAD = { fraction: 0, level: "normal", pace: null };
 
-// The hover ground reaches this far past an item without moving it.
 const HOVER_REACH = 4;
 
-// Herdr's compact "!" badge, in the high colour: sign in again.
 function badge(t) {
   return div()
     .size(STRIP.badge)
@@ -127,8 +117,6 @@ function account(reading, row, item, index, density, view) {
     );
 }
 
-// "+3": the accounts left out, in the items' own text, named in full for the
-// pointer and screen readers. It is not a control.
 function more(count) {
   const words = moreWords(count);
   return div()
@@ -141,7 +129,6 @@ function more(count) {
     .child(`+${count}`);
 }
 
-// With no account yet: one quiet control that connects the first.
 function connect(view) {
   const t = view.theme;
   return div()

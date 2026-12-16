@@ -28,7 +28,6 @@ const ACCOUNTS = [
   },
 ];
 
-// One Claude account and one Codex account.
 const TWO = [
   reading({ id: CLAUDE }),
   reading({
@@ -62,7 +61,6 @@ const sized = (line, size) => line.includes(`.size[Number(${size}.0)]`);
 const named = (line, label) =>
   line.includes(`:accessibility_label[Str(${JSON.stringify(label)})]`);
 
-// Herdr's own provider icons, which the mod no longer draws.
 const herdrIcons = (lines) =>
   lines.filter((line) => /^\s*(image|svg) "icons\//.test(line));
 

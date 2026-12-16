@@ -53,7 +53,6 @@ const CLAUDE_URL =
 const CODEX_URL = "https://auth.openai.com/codex/device";
 const MINUTE = 60 * 1000;
 
-// The dialog's own state, as plain data, at `step`.
 function preloaded(fields) {
   return {
     provider: null,
@@ -207,7 +206,6 @@ test("a Codex sign-in that timed out says so and offers Start again", (t) => {
   assert.ok(!drawn.includes("Waiting for you to approve"), all);
 });
 
-// The least width an element's line prints, or null when it has none.
 function leastWidth(line) {
   const found = / \.min_w\[Number\(([-\d.]+)\)\]/.exec(line ?? "");
   return found ? Number(found[1]) : null;

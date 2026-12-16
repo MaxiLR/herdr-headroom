@@ -1,7 +1,4 @@
-// The three dots on each account's line in the detail view and the menu they
-// open: a pencil and Rename, a trash can and Remove. gpui-base's `Popover`
-// owns the press on the control, the anchoring and the dismissal (a press
-// outside, Escape); the caller holds which menu is open, as plain data.
+// The three-dot menu on each account line of the detail view.
 import { div, svg } from "gpui-kit";
 import { Popover, h_flex, v_flex } from "gpui-base";
 import { levelText, moreIcon, pressedGround } from "./kit.js";
@@ -11,19 +8,10 @@ const TRASH = "mods/headroom/icons/trash.svg";
 
 const NAME = "Rename or remove";
 
-/** The menu's width, as Herdr's own menus of short words are. */
 const WIDTH = 176;
 
-// A click or a press stays where it is: neither the control nor its menu
-// opens the account view of the account they are drawn in, or looks like a
-// press on it.
 const keep = (_event, cx) => cx.stop_propagation();
 
-/**
- * The three dots of the `index`th account, 22 px, and the menu under them:
- * `open` while it is shown; `onOpenChange(open, cx)` when a press or Escape
- * opens or closes it; `onChoose(key, cx)` with `rename` or `remove`.
- */
 export function moreMenu({ index, open, onOpenChange, onChoose }, t) {
   const trigger = h_flex()
     .id(`account-${index}-more`)
@@ -41,9 +29,6 @@ export function moreMenu({ index, open, onOpenChange, onChoose }, t) {
     .active(pressedGround(t))
     .on_click(keep)
     .child(open ? moreIcon(14, t).text_color(t.foreground) : moreIcon(14, t));
-  // The Popover owns the press on the dots, so the press is stopped around
-  // it, once the Popover has had it: the menu still opens, and the account
-  // does not look pressed.
   return div()
     .flex_none()
     .on_mouse_down("left", keep)
@@ -92,7 +77,6 @@ function surface(index, onChoose, t) {
     );
 }
 
-// One 31 px row: its 14 px icon, 9 px, then its word.
 function item({ index, key, k, icon, word }, colors, onChoose, t) {
   return h_flex()
     .id(`account-${index}-menu-${key}`)

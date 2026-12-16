@@ -11,8 +11,6 @@ const hostProbe = fileURLToPath(
   new URL("./fixtures/herdr-host.js", import.meta.url),
 );
 
-// Loads the mod in `folder` once with `herdr-app check` in an empty Herdr
-// home (no shared state, so no readings) and asserts the load passed.
 function assertChecks(t, folder) {
   const home = mkdtempSync(join(tmpdir(), "headroom-check-"));
   try {
@@ -38,9 +36,6 @@ test("herdr-app check loads the mod with no accounts", (t) => {
   assertChecks(t, mod);
 });
 
-// Without the platform the vault asks macOS's stat in Linux's words, is told
-// no, and refuses every login. Herdr loads only modules inside the mod's own
-// folder, so the probe replaces main.js in a copy of the mod.
 test("the host knows its platform while Herdr has no window open", (t) => {
   const folder = mkdtempSync(join(tmpdir(), "headroom-host-"));
   try {

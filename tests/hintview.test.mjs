@@ -3,21 +3,17 @@ import assert from "node:assert/strict";
 import { drawForm, texts, withId } from "./helpers/draw.mjs";
 import { reading } from "./helpers/fakes.mjs";
 
-// A block fitted to two accounts with both bars and the hint's room under
-// them, and the rail fitted the same way.
 const LIST = { width: 268, height: 207 };
 const RAIL = { width: 76, height: 103 };
 
 const CHEVRON = 'svg "mods/workspace-chrome/chevron-down.svg"';
 
-// `count` accounts with both bars, each under its own label.
 function accounts(count) {
   return Array.from({ length: count }, (_, i) =>
     reading({ id: `claude:acct-${i}:org-${i}`, label: `account ${i}` }),
   );
 }
 
-// The line of the element with `id` and every line drawn inside it.
 function subtree(lines, id) {
   const at = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(id)})]`),
@@ -51,7 +47,6 @@ test("six accounts in a list for two say 4 more, with the chevron, on a 31 px ba
     band.some((line) => line.includes(CHEVRON)),
     band.join("\n"),
   );
-  // It is not a control.
   for (const line of band) {
     assert.ok(!line.includes(":on_click"), line);
     assert.ok(!line.includes(".cursor_pointer"), line);
@@ -90,8 +85,6 @@ test("two accounts draw no hint in the list or the rail", (t) => {
 });
 
 test("six accounts scrolled to the end draw no hint", (t) => {
-  // The list's accounts are 6 × 70 + 8 px under an area of 207 − 1 − 41: the
-  // end is 263 px down. The rail's are 4 + 6 × 44 + 4 under 103 − 1: 170.
   for (const [form, size, scrolled] of [
     ["list", LIST, 263],
     ["rail", RAIL, 170],

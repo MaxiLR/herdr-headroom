@@ -15,13 +15,12 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// Thursday 12 November 2026, 14:30 here; resets in local time.
 const THURSDAY = new Date(2026, 10, 12, 14, 30).getTime();
-const MONDAY_2030 = new Date(2026, 10, 16, 20, 30).getTime(); // in 4d 6h
-const TODAY_1618 = new Date(2026, 10, 12, 16, 18).getTime(); // in 1h 48m
-const SATURDAY_1830 = new Date(2026, 10, 14, 18, 30).getTime(); // in 2d 4h
-const TODAY_1701 = new Date(2026, 10, 12, 17, 1).getTime(); // in 2h 31m
-const TUESDAY_1630 = new Date(2026, 10, 17, 16, 30).getTime(); // in 5d 2h
+const MONDAY_2030 = new Date(2026, 10, 16, 20, 30).getTime();
+const TODAY_1618 = new Date(2026, 10, 12, 16, 18).getTime();
+const SATURDAY_1830 = new Date(2026, 10, 14, 18, 30).getTime();
+const TODAY_1701 = new Date(2026, 10, 12, 17, 1).getTime();
+const TUESDAY_1630 = new Date(2026, 10, 17, 16, 30).getTime();
 
 const MAXI = "claude:acct-maxi:org-maxi";
 const TERAC = "claude:acct-maxi:org-terac";
@@ -59,7 +58,6 @@ const maxi = reading({
   fetchedAt: THURSDAY - 2 * MINUTE,
   windows: [win("5h", 0.62, TODAY_1618), win("7d", 0.41, MONDAY_2030)],
 });
-// The 5-hour window first, so the view's order is seen.
 const terac = reading({
   id: TERAC,
   label: "maxi · Terac",
@@ -106,7 +104,6 @@ test("the account view draws its one account: header, every window, the way to t
   ]) {
     assert.ok(drawn.includes(text), `${text}\n${show(lines)}`);
   }
-  // Nothing of the other accounts.
   for (const text of ["maxi", "maxilr", "41%", "23%"]) {
     assert.ok(!drawn.includes(text), `${text}\n${show(lines)}`);
   }
@@ -199,18 +196,16 @@ test("a reading with no windows draws its label and the way to the detail view",
   assert.equal(withId(lines, "window-0"), undefined, show(lines));
 });
 
-// The whole view: the draft's readings, in local time.
 const DEC_5 = new Date(2026, 11, 5, 12, 0).getTime();
 const DEC_9 = new Date(2026, 11, 9, 12, 0).getTime();
 const NOV_9 = new Date(2026, 10, 9, 15, 0).getTime();
-const NOV_14 = new Date(2026, 10, 14, 9, 0).getTime(); // in 1d 18h 30m
-const TODAY_1508 = new Date(2026, 10, 12, 15, 8).getTime(); // in 38m
-const TODAY_1812 = new Date(2026, 10, 12, 18, 12).getTime(); // in 3h 42m
-const TODAY_1636 = new Date(2026, 10, 12, 16, 36).getTime(); // in 2h 6m
+const NOV_14 = new Date(2026, 10, 14, 9, 0).getTime();
+const TODAY_1508 = new Date(2026, 10, 12, 15, 8).getTime();
+const TODAY_1812 = new Date(2026, 10, 12, 18, 12).getTime();
+const TODAY_1636 = new Date(2026, 10, 12, 16, 36).getTime();
 const SPARK = "GPT-5.3-Codex-Spark";
 const PACE_LINE = "The line on a bar marks how much of its time has passed.";
 
-// maxi with its per-model window, given first, and the end of its login.
 function maxiWhole(overrides = {}) {
   return reading({
     id: MAXI,
@@ -237,7 +232,6 @@ function teracWhole(overrides = {}) {
   });
 }
 
-// maxilr with its Spark limits, given before its general windows.
 function maxilrWhole(overrides = {}) {
   return reading({
     id: MAXILR,
@@ -272,7 +266,6 @@ function drawAccount(t, id, readings, { width = 380, ui } = {}) {
   });
 }
 
-// Every drawn text joined by spaces, so texts drawn apart read as one.
 const sentence = (lines) => texts(lines).join(" ");
 
 const ids = (lines) =>
@@ -280,7 +273,6 @@ const ids = (lines) =>
     .map((line) => line.match(/:id\[Str\("([^"]*)"\)\]/)?.[1])
     .filter(Boolean);
 
-// The lines drawn inside the element with `id`.
 function inside(lines, id) {
   const start = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(id)})]`),
@@ -482,7 +474,6 @@ test("the line about the pace mark is drawn with a pace mark", (t) => {
   if (!lines) return;
   assert.ok(texts(lines).includes(PACE_LINE), show(lines));
   assert.ok(withId(lines, "pace-key"), show(lines));
-  // It comes after the windows and before the login line.
   const drawn = texts(lines);
   assert.ok(drawn.indexOf(PACE_LINE) > drawn.indexOf("18%"), show(lines));
   assert.ok(
@@ -561,8 +552,6 @@ test("while reading, the refresh control is Herdr's spinner", (t) => {
   assert.ok(texts(lines).includes("Read 3m ago"), show(lines));
 });
 
-// After a press on the refresh control, with a store whose read `read`
-// (skips, runs, settles): the spinner while a read runs, the icon otherwise.
 for (const [read, turning] of [
   ["skips", false],
   ["runs", true],
@@ -618,13 +607,11 @@ test("a long plan is the part of the title that gives way; the label stays as it
   );
 });
 
-// Text longer than any place in a 380 px popup can hold.
 const LONG_LABEL = "Personal Claude account for weekends and side projects";
 const LONG_EMAIL = "maximilian.lindner-rodriguez@terac-engineering.example";
 const LONG_WINDOW = "Weekly · Claude Opus with extended thinking and tool use";
 const CONTROLS = new Set(["Refresh"]);
 
-// The line of the element that draws `text`.
 function elementOf(lines, text) {
   const at = lines.findIndex(
     (line) => line.trim() === `text ${JSON.stringify(text)}`,
@@ -635,7 +622,6 @@ function elementOf(lines, text) {
 
 const tooltip = (text) => `:tooltip[Str(${JSON.stringify(text)})]`;
 
-// Every tooltip drawn.
 const tooltips = (lines) =>
   lines.flatMap((line) =>
     [...line.matchAll(/:tooltip\[Str\(("(?:[^"\\]|\\.)*")\)\]/g)].map((match) =>

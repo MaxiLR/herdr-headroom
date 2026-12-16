@@ -7,8 +7,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// A number the element's line sets, as `.h[Number(404)]` sets h to 404;
-// NaN when it sets none.
 const measure = (line, name) =>
   Number(
     line?.match(new RegExp(`\\.${name}\\[Number\\((-?[\\d.]+)\\)\\]`))?.[1],
@@ -26,8 +24,6 @@ const maxiAccount = {
   plan: "Max",
 };
 
-// The account `tests/account.test.mjs` gives as 404 px: an email, Weekly,
-// 5-hour and Weekly · Sonnet with pace marks, and the end of its login.
 const claude = (overrides = {}) =>
   reading({
     loginEndsAt: NOW + 23 * DAY,
@@ -39,7 +35,6 @@ const claude = (overrides = {}) =>
     ...overrides,
   });
 
-// The account `tests/account.test.mjs` gives as 194 px.
 const signedOut = () =>
   claude({ status: "signed-out", loginEndsAt: NOW - 3 * DAY });
 
@@ -88,12 +83,9 @@ test("the account view as a pane carries no height of its own", (t) => {
 test("the detail view of one account as a popup is 229 px", (t) => {
   const lines = drawDetail(t, [reading()], { overlay: "overlay-1" });
   if (!lines) return;
-  // 46 + 49 + 39 + 36 + 57 + 2
   assert.equal(rootHeight(lines, "detail-view"), 229, show(lines));
 });
 
-// A layout with the strip's block, hidden: the footer draws Show in status
-// bar under the notifications switch.
 const withStrip = {
   id: "root",
   type: "column",
@@ -123,7 +115,6 @@ test("the detail view of one account with Show in status bar is 257 px", (t) => 
     layout: withStrip,
   });
   if (!lines) return;
-  // 229 + 10 + 18
   assert.equal(rootHeight(lines, "detail-view"), 257, show(lines));
 });
 

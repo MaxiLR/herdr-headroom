@@ -71,7 +71,6 @@ test("the list header's control is named Accounts and settings and has a click",
   );
 });
 
-// The one overlay a click opened: a 380 px popup of this mod.
 function opened(result) {
   assert.equal(result.calls.length, 1, JSON.stringify(result.calls));
   const [name, spec] = result.calls[0];
@@ -153,9 +152,6 @@ test("the account view as a pane opens the detail view and closes nothing", (t) 
   assert.deepEqual(opened(result), { form: "detail" });
 });
 
-// The calls of a popup that closed itself, then opened one view: the close
-// of its own overlay first, then one overlay of this mod. Gives what the
-// opened overlay was asked to show.
 function closedThenOpened(result) {
   assert.equal(result.calls.length, 2, JSON.stringify(result.calls));
   assert.deepEqual(result.calls[0], ["closeOverlay", "overlay-1"]);
@@ -165,7 +161,6 @@ function closedThenOpened(result) {
   return spec;
 }
 
-// The detail view's accounts, the second one signed out.
 const SIGNED_OUT = [
   THREE[0],
   { ...THREE[1], status: "signed-out", windows: [] },

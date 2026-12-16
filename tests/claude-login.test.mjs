@@ -10,8 +10,6 @@ const SCOPES =
   "user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload";
 const TOKEN_URL = "https://api.anthropic.com/v1/oauth/token";
 
-// `random` below fills its first answer with 1s and its second with 2s, so
-// the verifier and the state are these, and the challenge is the verifier's.
 const VERIFIER = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 const STATE = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI";
 const CHALLENGE = "VtX6czP210fbQsI5QH5dpMMvTHnzXQkrE0_TWkAtnFw";
@@ -183,8 +181,6 @@ test("a missing token, account or organization is unexpected", async () => {
   }
 });
 
-// Refresh.
-
 const STORED = {
   accessToken: "sk-ant-oat01-secret-old-access",
   refreshToken: "sk-ant-ort01-secret-old-refresh",
@@ -275,7 +271,6 @@ test("sign-in presents the address at once and completes without crypto.subtle",
   });
   assert.equal(globalThis.crypto.subtle, undefined);
   const { host, result } = signIn({ code: `auth-code-1#${STATE}` });
-  // Nothing has been awaited yet: the address is already presented.
   assert.equal(host.presented.length, 1);
   const answer = await result;
   assert.equal(answer.ok, true);

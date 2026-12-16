@@ -1,9 +1,3 @@
-// The rail: the block folded narrower than 160 px. Each account is its mark
-// and the percent of its tightest window over its pair of bars; hovering it
-// names the account and gives its numbers, a click opens its account view.
-// A hint on the bottom edge says how many accounts are cut off below. A 1 px
-// line on the top edge shows that the boundary drags. Only a block given
-// `props.fit` asks for the height its accounts need, up to two.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openAccount } from "../logic/account.js";
@@ -24,14 +18,10 @@ import {
 
 const PLUS = "mods/workspace-chrome/plus.svg";
 
-// A signed-out account's mark is faded; a failed read's bars are dimmed by
-// the pair itself.
 const SIGNED_OUT_MARK = 0.45;
 
-// An empty track, so a first read still shows where its bar will be.
 const UNREAD = { fraction: 0, level: "normal", pace: null };
 
-// Herdr's compact "!" badge, in the high colour: sign in again.
 function badge(t) {
   return div()
     .size(14)
@@ -47,8 +37,6 @@ function badge(t) {
     .child("!");
 }
 
-// The 16 px line: the mark, with the dot of a per-model limit reached, and on
-// the right the number (or the badge).
 function line(row, index, wide, t) {
   const signedOut = row.state === "signed-out";
   const icon = dotted(
@@ -102,8 +90,6 @@ function bars(reading, row, view) {
   );
 }
 
-// Fits a block given `props.fit` to its first two accounts; with none, to
-// what its content measures (`content`, null when that did not change).
 function fit(view, content) {
   if (view.readings.length > 0) {
     fitTo(view, railNeeds(view.readings, view.now));
@@ -116,33 +102,28 @@ function account(reading, index, view, wide) {
   const t = view.theme;
   const row = rowOf(reading, view.now);
   const words = railTooltip(reading, view.now);
-  return (
-    v_flex()
-      .id(`account-${index}`)
-      .role("button")
-      .accessibility_label(words)
-      .tooltip(words)
-      .px(8)
-      .py(6)
-      .gap(4)
-      .rounded(6)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .active(pressedGround(t))
-      .on_click(() => openAccount(view, reading.id))
-      // A reorder can change the first two accounts without changing how tall
-      // all of them are together.
-      .when(Boolean(view.props.fit) && index < 2, (el) =>
-        el.on_size_change(() => fit(view, null)),
-      )
-      .child(line(row, index, wide, t))
-      .when(row.state !== "signed-out", (el) =>
-        el.child(bars(reading, row, view)),
-      )
-  );
+  return v_flex()
+    .id(`account-${index}`)
+    .role("button")
+    .accessibility_label(words)
+    .tooltip(words)
+    .px(8)
+    .py(6)
+    .gap(4)
+    .rounded(6)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .active(pressedGround(t))
+    .on_click(() => openAccount(view, reading.id))
+    .when(Boolean(view.props.fit) && index < 2, (el) =>
+      el.on_size_change(() => fit(view, null)),
+    )
+    .child(line(row, index, wide, t))
+    .when(row.state !== "signed-out", (el) =>
+      el.child(bars(reading, row, view)),
+    );
 }
 
-// With no account yet: one quiet control that connects the first.
 function connect(view) {
   const t = view.theme;
   return div()
@@ -164,8 +145,6 @@ function connect(view) {
     .child(svg(PLUS).size(14).flex_none());
 }
 
-// "+3", centred 1 px above the bottom edge, on a band over the accounts,
-// named in full for the pointer and screen readers. It is not a control.
 function hint(count, t) {
   const words = moreWords(count);
   return edgeBand({ id: "more-below", height: 16, fade: 6 }, t)
@@ -214,8 +193,6 @@ export function render(view, cx) {
                 .id("rail-accounts")
                 .flex_none()
                 .py(RAIL_EDGE)
-                // Herdr's scroll area keeps its position to itself: the hint
-                // follows the wheel over the accounts.
                 .on_scroll_wheel((event, cx) => {
                   if (wheel(view, "rail", event.delta.y)) cx.notify();
                 })

@@ -13,8 +13,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// The draft's three accounts: maxi at 41 % weekly and 62 % 5-hour; maxi ·
-// Terac at 78 % and 91 %; a Codex account with a weekly window alone, at 23 %.
 const THREE = [
   reading(),
   reading({
@@ -262,7 +260,6 @@ test("with no accounts the strip offers to connect one", (t) => {
   assert.match(withId(lines, "connect-account") ?? "", /:on_click/, all);
 });
 
-// The theme's border colour, as Herdr prints it.
 function borderColour(t) {
   const lines = drawSource(
     t,
@@ -303,8 +300,6 @@ for (const [name, fixture] of [
   });
 }
 
-// maxi at 41 % weekly and 62 % 5-hour, with Fable's weekly window, which the
-// item has no bar for, at its limit.
 const GENERAL = [
   win("7d", 0.41, NOW + 4 * DAY + 6 * HOUR),
   win("5h", 0.62, NOW + HOUR + 48 * MINUTE),
@@ -315,7 +310,6 @@ const fableAtLimit = (overrides = {}) =>
 const FABLE_WORDS =
   "maxi: Weekly 41% · 4d 6h, 5-hour 62% · 1h 48m, Fable at limit";
 
-// The fills of the bars of the `index`th of the three accounts, named for it.
 const fills = (lines, index) =>
   lines.filter(
     (line) =>
@@ -323,7 +317,6 @@ const fills = (lines, index) =>
       line.includes(`-fill")]`),
   );
 
-// What each density draws of the three accounts, with the dot or without.
 for (const [width, drawn, barsPerAccount] of [
   [640, ["maxi", "62%", "5h", "maxi · Terac", "91%", "5h", "maxilr", "23%"], 2],
   [400, ["62%", "5h", "91%", "5h", "23%"], 2],
@@ -402,10 +395,6 @@ for (const [name, readingOf] of [
   });
 }
 
-// Twelve accounts at 62 % of a 5-hour window. At 408 px even marks and
-// percentages do not fit: each item is 12 + 6 + 21.24 + 6 + 12.6 = 57.84 px,
-// so 28 + 4 × 57.84 + 3 × 16 + 16 + "+8" 14.16 = 337.52 px holds four and a
-// fifth would make 411.36.
 const TWELVE = Array.from({ length: 12 }, (_, index) =>
   reading({ id: `claude:acct-${index}:org-${index}`, label: `maxi ${index}` }),
 );

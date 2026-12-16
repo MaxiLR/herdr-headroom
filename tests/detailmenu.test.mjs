@@ -13,7 +13,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// Thursday 12 November 2026, 14:30 here.
 const THURSDAY = new Date(2026, 10, 12, 14, 30).getTime();
 
 const MAXI = "claude:acct-maxi:org-maxi";
@@ -87,7 +86,6 @@ const act = (t, steps, extra) => drawActing(t, "detail", fixture(extra), steps);
 
 const show = (lines) => lines.join("\n");
 
-// The lines drawn inside the element with `id`.
 function inside(lines, id) {
   const start = lines.findIndex((line) =>
     line.includes(`:id[Str(${JSON.stringify(id)})]`),
@@ -173,7 +171,6 @@ test("an open menu draws a pencil and Rename, a trash can and Remove", (t) => {
   assert.ok(rename >= 0 && remove >= 0, show(lines));
   assert.ok(pencil >= 0 && pencil < rename, show(lines));
   assert.ok(trash > rename && trash < remove, show(lines));
-  // Only the open account's menu is drawn.
   assert.equal(
     texts(lines).filter((text) => text === "Rename").length,
     1,
@@ -194,7 +191,6 @@ test("Rename from the menu, then Enter, renames the account and draws its label 
   assert.deepEqual(calls, [["rename", TERAC, "Terac work"]]);
   assert.equal(inputs(lines).length, 0, show(lines));
   assert.ok(texts(lines).includes("maxi · Terac"), show(lines));
-  // The menu is closed.
   assert.ok(!texts(lines).includes("Rename"), show(lines));
 });
 
@@ -211,7 +207,6 @@ test("Rename from the menu puts the field on that account's line and renames not
   assert.equal(fields.length, 1, show(lines));
   const account = inside(lines, "account-1");
   assert.ok(account.includes(fields[0]), show(lines));
-  // On its first line: before its email and its arrows.
   assert.ok(
     lines.indexOf(fields[0]) < atText(lines, "maxi@terac.example"),
     show(lines),
@@ -220,7 +215,6 @@ test("Rename from the menu puts the field on that account's line and renames not
   const drawn = texts(lines);
   assert.ok(!drawn.includes("maxi · Terac"), show(lines));
   assert.ok(!drawn.includes("Team"), show(lines));
-  // The other accounts keep their labels; the menu is closed.
   assert.ok(drawn.includes("maxi") && drawn.includes("maxilr"), show(lines));
   assert.ok(!drawn.includes("Rename"), show(lines));
 });
@@ -272,7 +266,6 @@ test("Remove from the menu asks with the mod's own dialog and removes nothing", 
     !calls.some(([, spec]) => spec?.mod === "confirm"),
     JSON.stringify(calls),
   );
-  // The menu is closed and the detail view stays.
   assert.ok(!texts(lines).includes("Remove"), show(lines));
   assert.ok(!calls.some(([name]) => name === "closeOverlay"), show(lines));
 });

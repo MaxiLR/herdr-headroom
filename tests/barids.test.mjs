@@ -9,7 +9,6 @@ const DAY = 24 * HOUR;
 const MAXI = "claude:acct-maxi:org-maxi";
 const WORK = "claude:acct-work:org-work";
 
-// maxi at 41 % weekly and 62 % 5-hour; work at 78 % and 91 %.
 const maxi = reading({ id: MAXI });
 const work = reading({
   id: WORK,
@@ -24,7 +23,6 @@ const ACCOUNTS = [
 
 const show = (lines) => lines.join("\n");
 
-// The lines drawn inside the element with `id`.
 function inside(lines, id) {
   const start = lines.findIndex((line) => withId([line], id));
   if (start < 0) return [];
@@ -37,13 +35,10 @@ function inside(lines, id) {
   return found;
 }
 
-// The width a fill is drawn at, as `41%`.
 const widthOf = (line) => line?.match(/\.w\[Str\("([^"]*)"\)\]/)?.[1];
 
-// Every id of a bar: its track, its fill and its pace mark.
 const parts = (bar) => [bar, `${bar}-fill`, `${bar}-pace`];
 
-// Each form's bars of maxi and of work, with the width each fill is drawn at.
 const FORMS = [
   {
     form: "list",
@@ -124,7 +119,6 @@ for (const { form, size, bars } of FORMS) {
         }
       }
     }
-    // The row keeps its index and now holds the other account's bars.
     const first = (lines, id) =>
       bars[id].every(([bar]) =>
         inside(lines, "account-0").some((line) => withId([line], bar)),

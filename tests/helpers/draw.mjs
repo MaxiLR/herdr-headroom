@@ -1,6 +1,3 @@
-// Draws the mod, or one of its ui modules, with `herdr-app check --print-spec`
-// and reads what it describes. A mod may import only from inside its own
-// folder, so each drawing is a copy of the mod with its own `main.js`.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -11,9 +8,6 @@ import { NOW } from "./fakes.mjs";
 
 const mod = fileURLToPath(new URL("../../mods/headroom", import.meta.url));
 
-// The printed lines of a copy of the mod whose `main.js` is `mainSource`, or
-// null (the test skipped) when `herdr-app` is not on PATH. The copy runs with
-// an empty Herdr home of its own.
 export function drawSource(t, mainSource) {
   const root = mkdtempSync(join(tmpdir(), "headroom-draw-"));
   try {
@@ -37,9 +31,6 @@ export function drawSource(t, mainSource) {
   }
 }
 
-// Draws `ui/<form>.js`: its `init` (when it has one), then its `render`, with
-// a view built from `fixture` (JSON only): `{ props, size, now, readings,
-// notify, accounts, ui, layout }`.
 export function drawForm(t, form, fixture = {}) {
   return drawSource(
     t,
@@ -104,7 +95,6 @@ export default class Draw extends View {
   );
 }
 
-// Every drawn text, in order.
 export function texts(lines) {
   return lines
     .map((line) => line.match(/^\s*text "(.*)"$/)?.[1])
@@ -118,29 +108,10 @@ export function texts(lines) {
     });
 }
 
-// The line of the element with `id`, or undefined.
 export function withId(lines, id) {
   return lines.find((line) => line.includes(`:id[Str(${JSON.stringify(id)})]`));
 }
 
-// Draws `ui/<form>.js` as `drawForm` does, but its store and host record what
-// is asked of them. `steps` is JavaScript run in the view's `init` after the
-// form's own, with `view`, `cx` and `form` in scope. Gives `{ calls, lines }`,
-// or null (the test skipped) when `herdr-app` is not on PATH: `calls` is
-// `[name, ...args]` for each call to the store's `refresh`, `rename`, `move`
-// and `remove` (each resolves `{ ok: true }`) and to the host's
-// `openOverlay` (it returns "overlay-2"), `closeOverlay`, `setShared`,
-// `resize`, `show`, `hide` and `openUrl` (it resolves true), in order, read after the form's `render` has run;
-// `lines` are the form's own drawn lines.
-//
-// `fixture.read` is how the store answers a `refresh`, its promise's
-// `started` saying whether a read runs: `"runs"` (the default) starts one,
-// and the form is drawn before it settles, as every drawing is; `"skips"`
-// starts none; `"settles"` starts one, and the form is drawn once it and
-// every task the form started have ended. Herdr draws a view before any
-// promise settles, so with `"settles"` the form and `steps` run before the
-// view does, with a context of their own whose `spawn` runs its task at once
-// and whose `notify` does nothing.
 export function drawActing(t, form, fixture = {}, steps = "") {
   const lines = drawSource(
     t,
@@ -256,13 +227,6 @@ export default class Acting extends View {
   };
 }
 
-// Draws `ui/<form>.js` as `drawActing` does, then clicks the element with
-// `id`: the form is drawn once with every element's id and click handler
-// noted, and the handler of the element with `id` runs with an empty event.
-// Gives `drawActing`'s `{ calls, lines }`, so `calls` holds what the click
-// asked of the store and the host, or null (the test skipped) when
-// `herdr-app` is not on PATH. The drawing fails when no element with `id`
-// has a click.
 export function drawClicking(t, form, fixture, id) {
   return drawActing(
     t,
@@ -293,8 +257,6 @@ export function drawClicking(t, form, fixture, id) {
   );
 }
 
-// The theme's colour `key` (`border`, `chrome`, …) as Herdr prints it, or
-// null (the test skipped) when `herdr-app` is not on PATH.
 export function themeColour(t, key) {
   const lines = drawSource(
     t,

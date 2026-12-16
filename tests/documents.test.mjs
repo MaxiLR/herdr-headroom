@@ -20,7 +20,6 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-// The README and the reference pages it links to.
 const GUIDE = [
   "README.md",
   "docs/install.md",
@@ -41,8 +40,6 @@ const RECORDS = [
   ".impeccable/surfaces/mods-headroom-main-js.md",
 ];
 
-// The text of `doc` from the heading `title` to the next heading of the same
-// or a higher level.
 function section(doc, title) {
   const lines = doc.split("\n");
   const start = lines.findIndex((line) => line.replace(/^#+ /, "") === title);
@@ -55,7 +52,6 @@ function section(doc, title) {
   return lines.slice(start, end === -1 ? undefined : end).join("\n");
 }
 
-// The bodies of the fenced blocks of `language` in `text`.
 function fences(text, language) {
   const found = [];
   const pattern = new RegExp("```" + language + "\\n([\\s\\S]*?)```", "g");
@@ -63,8 +59,6 @@ function fences(text, language) {
   return found;
 }
 
-// The layout the installer writes from a main.json shaped like Herdr's own:
-// the lists in the sidebar and the 28 px status block under the work column.
 let written = null;
 function installedLayout() {
   if (written) return written;
@@ -131,7 +125,6 @@ function installedLayout() {
   }
 }
 
-// The node of `layout` with the id `id`, or null.
 function node(layout, id) {
   if (layout.id === id) return layout;
   for (const child of layout.children ?? []) {
@@ -141,8 +134,6 @@ function node(layout, id) {
   return null;
 }
 
-// Whether `path`, from the repository's root, is a file spelled exactly so:
-// GitHub tells upper from lower case where this machine may not.
 function exists(path) {
   let folder = ROOT;
   for (const part of path.split("/")) {
@@ -152,8 +143,6 @@ function exists(path) {
   return true;
 }
 
-// GitHub's anchors for the headings of `text`: lower case, punctuation
-// dropped, spaces as hyphens.
 function anchors(text) {
   return text
     .split("\n")
@@ -175,7 +164,6 @@ test("every relative link, anchor and image in the README and its pages leads so
       ...[...text.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(
         (match) => match[1],
       ),
-      // A srcset is a list of pictures, each with an optional size after it.
       ...[...text.matchAll(/\bsrcset="([^"]+)"/g)].flatMap((match) =>
         match[1].split(",").map((entry) => entry.trim().split(/\s+/)[0]),
       ),
@@ -201,8 +189,6 @@ test("the README shows each screenshot in the reader's theme and links every ref
   for (const image of ["hero", "account-view", "accounts-and-settings"]) {
     const source = (theme) =>
       `<source media="(prefers-color-scheme: ${theme})" srcset="docs/images/${image}-${theme}.png" />`;
-    // One picture holds both versions, then the one a reader without a theme
-    // gets, with words for a reader who cannot see it.
     const picture = pictures.find((lines) => lines[0] === source("dark"));
     assert.ok(picture, `${image}: no picture starts with its dark version`);
     assert.equal(picture.length, 3, image);
@@ -620,7 +606,6 @@ test("the account pages name the provider as the last label and the days in a lo
   assert.match(detail, /`Login ends in 2 days`/);
 });
 
-// The text of RECIPE.md from the bold lead `from` up to the bold lead `to`.
 function recipePart(from, to) {
   const recipe = read("RECIPE.md");
   const start = recipe.indexOf(`**${from}**`);
@@ -699,8 +684,6 @@ test("design.json's selected ground is the pressed grounds, and every hovered sa
     design.extensions.colorMeta.selected.purpose,
     /secondary button/i,
   );
-  // A hover on `hover` presses on `selected`, a hover on `selected` one step
-  // past it, and a hover at .88 opacity at .72.
   const pressed = {
     "background:var(--hover)": /background:var\(--selected\)/,
     "background:var(--selected)":

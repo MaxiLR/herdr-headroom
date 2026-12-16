@@ -27,8 +27,6 @@ const fixture = (name) =>
     readFileSync(new URL(`./fixtures/codex/${name}.json`, import.meta.url)),
   );
 
-// Reads the usage once, answered with `answer` (or failing the network when
-// `answer` throws), at NOW.
 async function readWith(answer) {
   const host = fakeHost({ respond: answer });
   const result = await read(CREDENTIALS, { fetch: host.fetch, now: host.now });

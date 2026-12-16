@@ -1,6 +1,3 @@
-// How often `tick` reads an account: every 5 minutes while it is idle, at its
-// provider's active interval while its numbers move, an agent works or a
-// window nears its limit, and 5 minutes after a failed read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,14 +15,11 @@ import {
 
 const FAR = NOW + 4 * 24 * 60 * MINUTE;
 
-// Weekly at 41 % and 5-hour at `short`, both resetting in four days.
 const windowsAt = (short, overrides) => [
   win("7d", 0.41, FAR),
   win("5h", short, FAR, overrides),
 ];
 
-// A store whose usage endpoint answers `answers` in turn, the last one for
-// every read after.
 function scripted(answers) {
   let reads = 0;
   return setup({
@@ -33,7 +27,6 @@ function scripted(answers) {
   });
 }
 
-// How many reads were made once `minutes` more have passed and `tick` ran.
 async function readsAfter(host, store, minutes) {
   host.clock.now += minutes * MINUTE;
   await store.tick();
@@ -48,13 +41,10 @@ test("an account whose numbers moved is read at its active interval until they s
   ]);
   await store.start();
   assert.equal(await readsAfter(host, store, 0), 1);
-  // Not moving yet: 5 minutes.
   assert.equal(await readsAfter(host, store, 4), 1);
   assert.equal(await readsAfter(host, store, 1), 2);
-  // 20 % became 23 %: 2 minutes.
   assert.equal(await readsAfter(host, store, 1), 2);
   assert.equal(await readsAfter(host, store, 1), 3);
-  // 23 % stayed 23 %: 5 minutes again.
   assert.equal(await readsAfter(host, store, 4), 3);
   assert.equal(await readsAfter(host, store, 1), 4);
   assertNoToken(host);
@@ -96,7 +86,6 @@ test("while an agent works an account is read at its active interval", async () 
   assert.equal(await readsAfter(host, store, 0), 1);
   assert.equal(await readsAfter(host, store, 1), 1);
   assert.equal(await readsAfter(host, store, 1), 2);
-  // The agent stopped, the numbers did not move: 5 minutes.
   host.busy = false;
   assert.equal(await readsAfter(host, store, 4), 2);
   assert.equal(await readsAfter(host, store, 1), 3);
@@ -136,11 +125,9 @@ test("after a failed read the next is 5 minutes later, even while an agent works
   await store.start();
   assert.equal(await readsAfter(host, store, 0), 1);
   assert.equal(await readsAfter(host, store, 2), 2);
-  // That read failed.
   assert.equal(await readsAfter(host, store, 2), 2);
   assert.equal(await readsAfter(host, store, 2), 2);
   assert.equal(await readsAfter(host, store, 1), 3);
-  // It worked again: back to 2 minutes.
   assert.equal(await readsAfter(host, store, 2), 4);
   assertNoToken(host);
 });
@@ -154,7 +141,6 @@ test("after a failed read a window near its limit does not bring the next read f
   await store.start();
   assert.equal(await readsAfter(host, store, 0), 1);
   assert.equal(await readsAfter(host, store, 2), 2);
-  // That read failed.
   assert.equal(await readsAfter(host, store, 4), 2);
   assert.equal(await readsAfter(host, store, 1), 3);
 });
@@ -169,7 +155,6 @@ test("after a failed read a reset that passes does not bring the next read forwa
   await store.start();
   assert.equal(await readsAfter(host, store, 0), 1);
   assert.equal(await readsAfter(host, store, 5), 2);
-  // That read failed; the 5-hour window resets 2 minutes later.
   assert.equal(await readsAfter(host, store, 3), 2);
   assert.equal(await readsAfter(host, store, 2), 3);
 });
@@ -196,7 +181,6 @@ const CODEX_USAGE = "https://chatgpt.com/backend-api/wham/usage";
 const fixture = (path) =>
   JSON.parse(readFileSync(new URL(`./fixtures/${path}.json`, import.meta.url)));
 
-// The stored login of an account at `provider`.
 const stored = (provider, position) => ({
   id: `${provider}:acct-1:org-1`,
   provider,

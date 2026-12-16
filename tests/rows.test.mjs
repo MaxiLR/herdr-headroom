@@ -39,7 +39,6 @@ test("a row carries the reading's id, provider and label", () => {
   assert.equal(row.label, "maxi");
 });
 
-// Weekly at 41 %, 5-hour at 30 %, and the per-model windows `models`.
 const withModels = (...models) =>
   reading({
     windows: [

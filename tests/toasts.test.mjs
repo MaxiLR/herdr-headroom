@@ -11,13 +11,9 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// The 5-hour window resets in 2h 31m; a later reading 38 minutes before
-// that reset says it resets in 38m.
 const RESET = NOW + 2 * HOUR + 31 * MINUTE;
 const WEEKLY_RESET = NOW + 4 * DAY + 6 * HOUR;
 
-// maxi · Terac with its 5-hour window at `used`, read at `at`; its weekly
-// window stays at 41 %.
 const terac = (used, { at = NOW, resetsAt = RESET, ...flags } = {}) =>
   reading({
     label: "maxi · Terac",
@@ -36,7 +32,6 @@ const AT_LIMIT = {
   level: "error",
 };
 
-// The keys last recorded as posted, sorted.
 const notified = (host) => [...host.shared(NOTIFIED_KEY).keys].sort();
 
 test("crossing 90 % posts once, and a second reading above 90 % posts nothing", () => {
@@ -160,7 +155,6 @@ test("a new reset period can post again, and the old period's keys are gone", ()
   const host = fakeHost();
   publish(host, [terac(0.91)], NOW);
 
-  // Half an hour after the reset, the new period ends 5 hours after the old.
   const later = RESET + 30 * MINUTE;
   const next = RESET + 5 * HOUR;
   publish(host, [terac(0.91, { at: later, resetsAt: next })], later);

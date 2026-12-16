@@ -2,8 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canCut } from "../mods/headroom/logic/cut.js";
 
-// Widths by hand: an ASCII letter is 0.6 of the font size, any other 1.1.
-
 test("work at 13 px, 31.2 px, cannot be cut in a 100 px place", () => {
   assert.equal(canCut("work", 13, 100), false);
 });

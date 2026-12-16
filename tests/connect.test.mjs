@@ -57,8 +57,6 @@ test("the Codex wait counts down to its deadline", () => {
   assert.equal(stopsIn(NOW - 2 * MINUTE, NOW), "stops in <1m");
 });
 
-// A store that records each `connect` and leaves it waiting until the test
-// settles it with `finish(result)`.
 function standInStore() {
   const calls = [];
   return {
@@ -188,7 +186,6 @@ test("a sign-in stopped before it ends neither closes nor shows an error", async
   assert.equal(state.error, null);
 });
 
-// Waits that last until the test ends each one by hand with `end()`.
 function handWaits() {
   const waits = [];
   return {
@@ -202,8 +199,6 @@ function handWaits() {
 
 const CODEX_URL = "https://auth.openai.com/codex/device";
 
-// A Codex sign-in that shows its code and address, with a redraw counter
-// and hand-ended waits for Copied.
 function copying() {
   const signIn = begin("codex");
   signIn.store.calls[0].io.present({ url: CODEX_URL, code: "WDJB-MJHT" });

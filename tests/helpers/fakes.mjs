@@ -1,14 +1,11 @@
-// Fakes for the mod's host surface and for a provider's sign-in `io`, so the
-// logic and the providers run under node without Herdr.
+// Fakes for the mod's host surface and a provider's sign-in io.
 
-// A fixed moment: 12 November 2026, 09:00 UTC.
 export const NOW = Date.UTC(2026, 10, 12, 9, 0, 0);
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// A response as the runtime's `fetch` gives it: no response headers.
 function response(status, body) {
   const text =
     body === undefined
@@ -24,10 +21,6 @@ function response(status, body) {
   };
 }
 
-// The host surface `createHost` returns, recording what the code under test
-// asks of it. `respond(request)` answers a request with `{ status, body }` or
-// throws to fail the network; every request is answered 404 without it.
-// `exec(command, args)` answers a program; it answers code 0 without it.
 export function fakeHost({
   now = NOW,
   platform = "macos",
@@ -49,11 +42,9 @@ export function fakeHost({
     closed: [],
     opened: [],
     resizes: [],
-    // `["show", id]` and `["hide", id]`, for each block shown or hidden.
     visibility: [],
     sleeps: [],
     presented: [],
-    // Whether an agent in Herdr is working.
     busy: false,
     working: () => host.busy,
     platform,
@@ -126,9 +117,6 @@ export function fakeHost({
   return host;
 }
 
-// An `io` for a provider's `login` over `host`: sleeping moves the host's
-// clock on, what the dialog is told to show is recorded, and the pasted code
-// is `code`. `cancelled` is a boolean or a function giving one.
 export function loginIo(host, { code, cancelled } = {}) {
   return {
     fetch: host.fetch,
@@ -153,8 +141,6 @@ const WINDOWS = {
   "7d": { label: "Weekly", durationMs: 7 * DAY },
 };
 
-// A window with the label and duration of `id`; `7d:<model>` is a weekly
-// window named by its model.
 export function win(id, usedFraction, resetsAt, overrides = {}) {
   const known =
     WINDOWS[id] ??
@@ -175,8 +161,6 @@ export function win(id, usedFraction, resetsAt, overrides = {}) {
   };
 }
 
-// A Claude reading labelled maxi, read at NOW: weekly at 41 % resetting in
-// 4d 6h, 5-hour at 62 % resetting in 1h 48m.
 export function reading(overrides = {}) {
   return {
     id: "claude:acct-maxi:org-maxi",

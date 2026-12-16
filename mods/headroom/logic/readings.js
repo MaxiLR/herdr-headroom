@@ -14,7 +14,6 @@ function withLogin(reading, account, provider) {
   return { ...reading, loginEndsAt: account.signedInAt + provider.loginTtlMs };
 }
 
-// An account that has not been read yet.
 export function firstReading(account, provider) {
   return withLogin(
     {
@@ -28,9 +27,6 @@ export function firstReading(account, provider) {
   );
 }
 
-// The reading `result` (a provider's `read` answer, or a failed refresh)
-// gives at `now`. A failure keeps the windows and time of the last read that
-// worked, as a stale reading; with none, it is an error.
 export function readingOf(account, provider, result, previous, now) {
   if (result.ok) {
     return withLogin(
@@ -69,7 +65,6 @@ export function readingOf(account, provider, result, previous, now) {
   return withLogin(reading, account, provider);
 }
 
-// An account whose login ended, as found at `now`.
 export function signedOutReading(account, provider, now) {
   return withLogin(
     {
@@ -83,11 +78,6 @@ export function signedOutReading(account, provider, now) {
   );
 }
 
-// Whether `windows`, just read, differ from those of `previous`, the reading
-// before: a window came or went, started, reached or left its limit, or its
-// share used changed. Reset times are not compared: a provider's drift by
-// milliseconds between reads. Nothing has moved since a reading that was
-// never read or whose login had ended.
 export function moved(previous, windows) {
   if (previous?.fetchedAt == null || previous.status === "signed-out") {
     return false;

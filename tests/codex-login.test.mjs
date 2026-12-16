@@ -15,7 +15,6 @@ const TOKEN = "https://auth.openai.com/oauth/token";
 const DEVICE = "https://auth.openai.com/codex/device";
 const FORM = "application/x-www-form-urlencoded";
 
-// An unsigned JWT whose payload is `claims`.
 const jwt = (claims) =>
   [
     Buffer.from(JSON.stringify({ alg: "none" })).toString("base64url"),
@@ -62,9 +61,6 @@ const TOKENS = {
   expires_in: 3600,
 };
 
-// A sign-in where OpenAI answers the device code with `device`, the polls
-// with `polls` in turn (the last one repeating) and the exchange with
-// `exchange`.
 function signIn({
   device = { status: 200, body: DEVICE_CODE },
   polls = [{ status: 200, body: APPROVED }],
@@ -185,7 +181,6 @@ test("cancelling stops the polling", async () => {
   let host;
   const signing = signIn({
     polls: [{ status: 403 }],
-    // The dialog closes once the first poll has been answered.
     cancelled: () => host.requests.length >= 2,
   });
   host = signing.host;
@@ -204,7 +199,6 @@ test("15 minutes without an approval is a timeout", async () => {
   });
   const result = await deviceLogin(io);
   assert.deepEqual(result, { ok: false, kind: "timeout" });
-  // 180 sleeps of 5 s reach the deadline; the 180th is not followed by a poll.
   assert.equal(host.sleeps.length, 180);
   assert.equal(host.clock.now, NOW + 900000);
   assert.equal(host.requests.filter((r) => r.url === POLL).length, 179);
@@ -295,8 +289,6 @@ test("a missing field is unexpected", async () => {
     assertNoSecret(result);
   }
 });
-
-// Refresh.
 
 const CREDENTIALS = {
   accessToken: "old-access",

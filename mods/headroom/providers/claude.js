@@ -1,15 +1,8 @@
-// Claude (a Pro, Max or Enterprise plan): signs in the way Claude Code does
-// when the browser cannot call back (the page shows a code to paste), refreshes
-// the rotating tokens and reads the account's usage windows. The method and its
-// constants are oh-my-pi's (MIT).
 import { base64url, challengeOf } from "../logic/pkce.js";
 
 export const id = "claude";
 export const name = "Claude";
-// A Claude login ends 30 days after sign-in whatever happens in between.
 export const loginTtlMs = 2592000000;
-// An active Claude account is read every 2 minutes: the usage endpoint has
-// refused tools that read it every minute.
 export const activeEveryMs = 120000;
 
 const CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
@@ -25,10 +18,8 @@ const WEEK_MS = 604800000;
 const WEEKLY = { id: "7d", label: "Weekly", durationMs: WEEK_MS };
 const FIVE_HOUR = { id: "5h", label: "5-hour", durationMs: 18000000 };
 const MONTHLY = { id: "month", label: "Monthly" };
-// `seven_day_<model>`: a per-model weekly bucket; `seven_day_oauth_apps` is not.
 const MODEL_BUCKET = /^seven_day_([a-z0-9]+)$/i;
 
-// A failure of a known kind, so no message ever carries a response body.
 class Failure {
   constructor(kind) {
     this.kind = kind;
@@ -66,7 +57,6 @@ async function jsonOf(response) {
 const isRecord = (value) =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// `value` when it is a non-empty string; otherwise a failure.
 function required(value) {
   if (typeof value !== "string" || value === "") {
     throw new Failure("unexpected");
@@ -74,7 +64,6 @@ function required(value) {
   return value;
 }
 
-// `expires_in` (seconds) from `now`, in ms.
 function expiry(tokens, now) {
   const seconds = tokens.expires_in;
   if (typeof seconds !== "number" || !Number.isFinite(seconds)) {
@@ -83,8 +72,6 @@ function expiry(tokens, now) {
   return now + seconds * 1000;
 }
 
-// The code and the state in what the person pasted: `code#state`, a bare
-// code, or the whole redirect address. A state is null when none was pasted.
 function pastedParts(pasted) {
   const text = String(pasted).trim();
   const query = text.indexOf("?");
@@ -182,7 +169,6 @@ export async function refresh(credentials, io) {
       ok: true,
       credentials: {
         accessToken: required(tokens.access_token),
-        // The refresh token rotates; keep the old one only if none came back.
         refreshToken:
           typeof tokens.refresh_token === "string" && tokens.refresh_token
             ? tokens.refresh_token
@@ -210,8 +196,6 @@ function timeOf(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-// `{ utilization, resetsAt }` from a usage bucket, or null when it reports
-// neither.
 function bucketOf(utilization, resetsAt) {
   const bucket = {
     utilization: numberOf(utilization),
@@ -225,9 +209,6 @@ function bucketOf(utilization, resetsAt) {
 const usageBucket = (raw) =>
   isRecord(raw) ? bucketOf(raw.utilization, raw.resets_at) : null;
 
-// The entries of `limits` that report something, as oh-my-pi reads them.
-// `is_active` is ignored: it ranks the binding limit, it does not say whether
-// a bucket exists.
 function limitEntries(raw) {
   if (!Array.isArray(raw)) return [];
   const entries = [];

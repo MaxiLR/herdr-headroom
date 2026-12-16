@@ -1,5 +1,3 @@
-// Headroom: how close each connected Claude or Codex account is to its
-// usage limits, in whatever block a layout gives it.
 import { View, div } from "gpui-kit";
 import { props, theme } from "herdr";
 import { chooseForm } from "./logic/form.js";
@@ -18,7 +16,6 @@ import * as strip from "./ui/strip.js";
 const FORMS = { list, rail, strip, account, detail, connect, remove };
 const MODULES = Object.values(FORMS);
 
-// Countdowns are in minutes; the store reads the accounts that are due.
 const TICK_MS = 60000;
 
 export default class Headroom extends View {

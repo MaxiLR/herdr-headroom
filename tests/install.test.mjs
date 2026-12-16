@@ -20,7 +20,6 @@ import { fileURLToPath } from "node:url";
 const moduleDir = fileURLToPath(new URL("..", import.meta.url));
 const script = join(moduleDir, "scripts", "install.sh");
 const repoMod = join(moduleDir, "mods", "headroom");
-// Herdr writes these two into any mod folder it checks; they are never copied.
 const generated = new Set(["gpui-kit.d.ts", "jsconfig.json"]);
 
 const jqDir = (() => {
@@ -32,7 +31,6 @@ const jqDir = (() => {
   return path.slice(0, path.lastIndexOf("/"));
 })();
 
-// A fresh temporary folder holding the Herdr home, HOME and a bin folder.
 function sandbox(t, { home = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), "headroom-install-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -74,8 +72,6 @@ function fakeHerdr(box, status, said = "") {
   return log;
 }
 
-// Every file under dir with its content, keyed by relative path; folders end
-// in "/" so an empty folder counts too.
 function snapshot(dir, { skipGenerated = false } = {}) {
   const files = {};
   const walk = (rel) => {
@@ -107,10 +103,6 @@ function layoutPath(box, name) {
   return join(box.herdr, "layouts", `${name}.json`);
 }
 
-// A layout shaped like Herdr's own main.json: a sidebar column that cannot be
-// resized, holding the brand, the lists and the footer, beside the work column
-// of tabs, the body and Herdr's 28 px status block. Only the children of
-// sidebar-lists share a draggable boundary.
 function mainLayout() {
   return {
     id: "root",
@@ -188,8 +180,6 @@ function mainLayout() {
   };
 }
 
-// The same layout with the headroom block last in sidebar-lists and the status
-// block in a row of its height, the hidden strip after it, written out by hand.
 function headroomLayout() {
   return {
     id: "root",
@@ -287,8 +277,6 @@ function headroomLayout() {
   };
 }
 
-// The Limits block the installer adds, written out by hand: sized by the mod
-// (props.fit), starting at one account with one bar.
 function limitsBlock() {
   return {
     id: "headroom",
@@ -309,7 +297,6 @@ function writeMain(box, layout = mainLayout()) {
   return text;
 }
 
-// The vault beside mods/: secret, so mode 0600.
 function writeVault(box) {
   const dir = join(box.herdr, "headroom");
   mkdirSync(dir, { recursive: true });
@@ -349,7 +336,6 @@ test("a first install copies the mod and makes no backup", (t) => {
 
 test("gpui-kit.d.ts and jsconfig.json are not copied, at any depth", (t) => {
   const box = sandbox(t);
-  // A copy of the module, so the checkout's mod folder is never touched.
   const copy = join(box.root, "module");
   mkdirSync(join(copy, "scripts"), { recursive: true });
   cpSync(script, join(copy, "scripts", "install.sh"));
@@ -412,8 +398,6 @@ test("a backup whose name is taken gets a number added", (t) => {
   const box = sandbox(t);
   assert.equal(run(box).status, 0);
 
-  // Take every name the next few seconds could produce, so the install has to
-  // pick another one.
   const stamp = (date) => {
     const p = (n) => String(n).padStart(2, "0");
     return (
@@ -522,7 +506,6 @@ test("--dry-run with --layout changes nothing and names the layout", (t) => {
   assert.equal(existsSync(join(box.root, "herdr-app.args")), false);
 });
 
-// Every node of a layout tree, the root first.
 function nodes(layout) {
   return [layout, ...(layout.children ?? []).flatMap(nodes)];
 }
@@ -656,7 +639,6 @@ for (const name of ["work", "my_layout-2"]) {
   });
 }
 
-// Herdr switches only to a layout whose name is letters, digits, - and _.
 for (const name of ["Herdr Headroom", "a/b", ""]) {
   for (const args of [
     ["--layout", name],
@@ -793,7 +775,6 @@ test("a main.json without a status block gets the layout without the strip and s
   const main = mainLayout();
   main.children[1].children.pop();
   const text = writeMain(box, main);
-  // Herdr's layout with Limits and without the status block, by hand.
   const expected = headroomLayout();
   expected.children[1].children.pop();
 

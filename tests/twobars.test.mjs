@@ -10,8 +10,6 @@ const DAY = 24 * HOUR;
 const WEEKLY_RESET = NOW + 4 * DAY + 6 * HOUR;
 const SHORT_RESET = NOW + HOUR + 48 * MINUTE;
 
-// Weekly at 41 %, 5-hour at 30 %, and Fable's weekly window ahead of both at
-// 67 %.
 const AHEAD = reading({
   windows: [
     win("7d", 0.41, WEEKLY_RESET),

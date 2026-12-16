@@ -199,7 +199,6 @@ test("when the vault cannot save the new tokens they are used from memory", asyn
   assert.equal(readingOf(host, ID).status, "ok");
   host.clock.now += 30 * 1000;
   await store.refresh();
-  // The 401 refreshes with the rotated refresh token kept in memory.
   assert.deepEqual(JSON.parse(tokenRequests(host)[1].body), {
     refresh_token: "refresh-secret-1-new",
   });

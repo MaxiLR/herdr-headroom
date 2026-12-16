@@ -1,10 +1,3 @@
-// The detail view: every window of every account, when each resets and when
-// a login ends; a click on an account opens its account view; the refresh
-// control, the notifications switch, Show in status bar (when the layout has
-// the strip's block) and Connect account. A 380 px popup from
-// the list's header and from the account view's last row; also a dialog or a
-// pane, where from 520 px each window is one line. As a popup it closes itself
-// before it opens another view.
 import { div, svg } from "gpui-kit";
 import { Switch, h_flex, v_flex } from "gpui-base";
 import { accountViewOf, openAccount, openRemove } from "../logic/account.js";
@@ -50,28 +43,21 @@ const ARROW_UP = "mods/headroom/icons/arrow-up.svg";
 const ARROW_DOWN = "mods/headroom/icons/arrow-down.svg";
 const PLUS = "mods/workspace-chrome/plus.svg";
 
-/** The popup's width, and the width drawn before the first layout. */
 const WIDTH = 380;
 
-// An account's sides, and on its first line the mark, the gaps, the arrows and
-// the three dots, 2 px apart, and the font sizes of the label, the plan, why
-// the last read failed and Sign in again.
 const LINE = { mark: 16, gap: 8, control: 22, between: 2 };
 const LABEL = 13;
 const PLAN = 12;
 const FAILED = 11.5;
 const SIGN_IN = 12;
-// The email line's indent, font size and gap, and what sits between its parts.
 const WHO = { left: 24, size: 11.5, gap: 4 };
 const WHO_BETWEEN = 2 * WHO.gap + textWidth("·", WHO.size);
 
 const NOTIFY = "Notify at 90% and at the limit";
 const STRIP = "Show in status bar";
 
-// The switch's knob slides across natively.
 const SLIDE = { duration: 160, easing: "ease-out" };
 
-// The popup's height for what `view` shows.
 function heightOf(view) {
   return openHeight(view.readings, view.store.accounts(), {
     strip: stripBlock(view.host.layout()) !== null,
@@ -88,40 +74,26 @@ export function open(view) {
   });
 }
 
-// This copy's detail view, plain data: `refreshing` while every account is
-// read; `menu`, the account whose menu is open, and `renaming`, the account
-// whose label is its field, each an account's id or null; `closed` once the
-// popup is asked to close.
 function stateOf(view) {
   return (view.ui.detail ??= {});
 }
 
-// What is not plain data: the rename's field and the account it is for.
 function liveOf(view) {
   return (view.ui.detailLive ??= { input: null, id: null, focused: false });
 }
 
-/**
- * Makes the field of a rename given as data. Nothing in a copy that is not
- * the detail view.
- */
 export function init(view, cx) {
   if (view.form !== "detail") return;
   const id = stateOf(view).renaming;
   if (id && renameInput(view) === null) startRename(view, id, cx);
 }
 
-/**
- * Runs the item `key` of the account `id`'s menu, `rename` or `remove`, and
- * closes the menu. Remove asks with the mod's own dialog over this view.
- */
 export function chooseMenu(view, id, key, cx) {
   stateOf(view).menu = null;
   if (key === "rename") startRename(view, id, cx);
   else if (key === "remove") openRemove(view, id);
 }
 
-// Rename: the account's label and plan become its field, its text selected.
 function startRename(view, id, cx) {
   const reading = view.readings.find((entry) => entry.id === id);
   if (!reading) return;
@@ -137,21 +109,18 @@ function startRename(view, id, cx) {
   live.focused = true;
   stateOf(view).renaming = id;
   input.focus();
-  // The closing menu hands the keyboard back to its control; take it again.
   cx.spawn(async (cx) => {
     await cx.sleep(50);
     if (live.input === input) input.focus();
   });
 }
 
-/** The field of the account being renamed, else null. */
 export function renameInput(view) {
   const id = stateOf(view).renaming;
   const live = liveOf(view);
   return id && live.id === id ? live.input : null;
 }
 
-/** Enter in the field: the account takes the field's text as its label. */
 export function submitRename(view) {
   const input = renameInput(view);
   if (input === null) return;
@@ -161,7 +130,6 @@ export function submitRename(view) {
   view.store.rename(id, text);
 }
 
-/** Esc in the field: the label stays as it was. */
 export function cancelRename(view) {
   endRename(view);
 }
@@ -174,14 +142,11 @@ function endRename(view) {
   stateOf(view).renaming = null;
 }
 
-// Shows (`checked`) or hides the strip's block in the shown layout.
 export function setStrip(view, checked) {
   if (checked) view.host.show(STRIP_BLOCK);
   else view.host.hide(STRIP_BLOCK);
 }
 
-// Closes the popup, once, before it opens another view; a pane or a block has
-// no overlay to close.
 function closeSelf(view) {
   const state = stateOf(view);
   if (state.closed || !view.props.overlay) return;
@@ -189,9 +154,6 @@ function closeSelf(view) {
   view.host.closeOverlay(view.props.overlay);
 }
 
-// Reads every account now; while a read runs the control is Herdr's spinner
-// until it is done. A refresh the store skips (every read started less than
-// 30 s ago) changes nothing.
 function refresh(view, cx) {
   const state = stateOf(view);
   if (state.refreshing) return;
@@ -264,10 +226,6 @@ function header(view) {
     );
 }
 
-// The px the label of `reading` has on its first line in a view `width` px
-// wide: the line less the mark, the plan's gap, what sits on the right (why
-// the last read failed, or Sign in again) and the controls, and the gaps
-// between them. The plan, cut before the label is, takes no room here.
 function labelPlace(reading, row, view, width) {
   const right =
     row.state === "failed"
@@ -279,8 +237,6 @@ function labelPlace(reading, row, view, width) {
     arrowsOf(view.readings, reading.id) === null
       ? LINE.control
       : 3 * LINE.control + 2 * LINE.between;
-  // The mark, the label, the plan, the space, what is on the right and the
-  // controls.
   const parts = 4 + (reading.plan ? 1 : 0) + right.length;
   return (
     width -
@@ -292,12 +248,6 @@ function labelPlace(reading, row, view, width) {
   );
 }
 
-// The account's first line: the mark, the label, the plan and, on the right,
-// why the last read failed or the Sign in again control, then its up and
-// down arrows and its three dots. The plan is cut before the label is: the
-// label has its place, the plan what the label leaves of it; each that can be
-// cut carries its whole text as a tooltip. While the account is renamed, its
-// field runs from the mark up to the arrows.
 function labelLine(reading, row, index, view, width) {
   const t = view.theme;
   const signedOut = row.state === "signed-out";
@@ -354,8 +304,6 @@ function labelLine(reading, row, index, view, width) {
   return named.child(controls(reading, index, view));
 }
 
-// The label's field, the account view's own; a press or a click in it stays
-// there.
 function nameField(reading, input, index, view) {
   return labelField(
     input,
@@ -371,42 +319,35 @@ function nameField(reading, input, index, view) {
     .on_click((_event, cx) => cx.stop_propagation());
 }
 
-// Sign in again, a word in the account's line: neither its press nor its
-// click reaches the account.
 function signInAgain(reading, index, view) {
   const t = view.theme;
-  return (
-    div()
-      .id(`account-${index}-sign-in`)
-      .role("button")
-      .accessibility_label(`Sign in again to ${reading.label}`)
-      .flex_none()
-      .text_size(12)
-      .text_color(t.accent)
-      // Room around the word, taken back so nothing else moves.
-      .px(6)
-      .py(5)
-      .mx(-6)
-      .my(-5)
-      .rounded(6)
-      .cursor_pointer()
-      .hover((s) => s.underline())
-      .active(pressedWord())
-      .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
-      .on_click((_event, cx) => {
-        cx.stop_propagation();
-        closeSelf(view);
-        openConnect(view, {
-          provider: reading.provider,
-          account: reading.id,
-        });
-      })
-      .child("Sign in again")
-  );
+  return div()
+    .id(`account-${index}-sign-in`)
+    .role("button")
+    .accessibility_label(`Sign in again to ${reading.label}`)
+    .flex_none()
+    .text_size(12)
+    .text_color(t.accent)
+    .px(6)
+    .py(5)
+    .mx(-6)
+    .my(-5)
+    .rounded(6)
+    .cursor_pointer()
+    .hover((s) => s.underline())
+    .active(pressedWord())
+    .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
+    .on_click((_event, cx) => {
+      cx.stop_propagation();
+      closeSelf(view);
+      openConnect(view, {
+        provider: reading.provider,
+        account: reading.id,
+      });
+    })
+    .child("Sign in again");
 }
 
-// The up and down arrows, when there is more than one account, then the
-// three dots and their menu, 2 px apart.
 function controls(reading, index, view) {
   const state = stateOf(view);
   const arrows = arrowsOf(view.readings, reading.id);
@@ -436,10 +377,6 @@ function controls(reading, index, view) {
     );
 }
 
-// The account's up (`delta` -1) or down (1) arrow; dimmed, and doing
-// nothing, when the account cannot move that way. Neither lets the press or
-// the click reach the account: a dimmed one is disabled, so its own click
-// never runs, and the press is stopped either way.
 function arrow(reading, index, delta, enabled, view) {
   const t = view.theme;
   const up = delta < 0;
@@ -476,10 +413,6 @@ function arrow(reading, index, delta, enabled, view) {
     );
 }
 
-// `maxi@terac.example · Terac`, under the label, in a view `width` px wide.
-// The parts give way together: each has the line less the others and what
-// sits between them, and carries its whole text as a tooltip when that can
-// cut it.
 function whoLine(account, width, t) {
   const parts = [account?.email, account?.organization].filter(Boolean);
   if (parts.length === 0) return null;
@@ -508,12 +441,6 @@ function whoLine(account, width, t) {
     );
 }
 
-// One window: its name, percentage, reset and clock time, and its bar. A
-// failed read's (`dimmed`) keeps its last percentage alone, in the quiet
-// colour, as the account view does: its reset may have passed since. In a
-// view `width` px wide, a name that can be cut carries its whole text as a
-// tooltip: from WIDE_PX it has a column of its own, below it what the
-// numbers beside it leave of the account's width.
 function windowView(window, id, view, { dimmed, wide, narrow, width }) {
   const t = view.theme;
   const level = levelOf(window);
@@ -619,10 +546,6 @@ function windowView(window, id, view, { dimmed, wide, narrow, width }) {
     .child(track);
 }
 
-// The login line of the account view's `login`: `Login ends Dec 5`; `Login
-// ends in 2 days` in the high colour in its last 3 days; `Login ended Nov 9`
-// for an account that must sign in again; nothing before the first read,
-// which draws the account's header lines only.
 function loginLine(login, t) {
   if (login === null) return null;
   return div()
@@ -701,10 +624,6 @@ function empty(t) {
     );
 }
 
-// A 30 by 18 px switch on `input`, its knob on `muted` sliding across. Over
-// each lies a layer, `accent` on the track and `accent_foreground` on the knob,
-// that fades in as the knob slides on and out as it slides off, so the colours
-// change in step with it. `turn(cx)` runs when it is turned.
 function toggle(id, on, label, turn, t) {
   return Switch.new(id)
     .checked(on)
@@ -733,7 +652,6 @@ function toggle(id, on, label, turn, t) {
     );
 }
 
-// A layer of `colour` filling its parent, shown while the switch is on.
 function onLayer(id, on, colour) {
   return div()
     .id(id)
@@ -754,7 +672,6 @@ function notifyLine(view) {
   );
 }
 
-// On while the strip's block is shown; null when the layout has none.
 function stripLine(view, block) {
   if (block === null) return null;
   return switchLine(
@@ -766,12 +683,6 @@ function stripLine(view, block) {
   );
 }
 
-// A line of the footer's left column: the switch and its label, one target
-// that turns the switch. Its room around them is taken back by its margins,
-// so the footer keeps its height. The line and the switch both set the value
-// opposite to the one drawn, so a press that reaches both turns it once. The
-// switch stays the one named control; the hover and pressed grounds are the
-// line's, as a `Switch` takes no state styles.
 function switchLine(id, on, label, set, t) {
   const turn = (cx) => {
     set(!on);
@@ -802,7 +713,6 @@ function switchLine(id, on, label, set, t) {
     );
 }
 
-// Connect account: its words, or below NARROW_PX a square with the plus alone.
 function connectButton(view) {
   const t = view.theme;
   const narrow = (view.size?.width ?? WIDTH) < NARROW_PX;
@@ -842,8 +752,6 @@ function connectButton(view) {
     .child("Connect account");
 }
 
-// The switches in a column at the left, which takes the room; Connect account
-// at the right, centred on them.
 function footer(view, block) {
   const t = view.theme;
   const strip = stripLine(view, block);
@@ -870,8 +778,6 @@ export function render(view, cx) {
   const t = view.theme;
   const accounts = view.store.accounts();
   const block = stripBlock(view.host.layout());
-  // As a popup the root is as tall as its opener asked Herdr for: Herdr sizes
-  // a popup to its content. As a pane or a block it fills its place.
   const root = v_flex().id("detail-view");
   return (
     view.props.overlay

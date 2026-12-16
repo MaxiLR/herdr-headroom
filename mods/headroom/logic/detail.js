@@ -1,6 +1,4 @@
-// What the detail view says of its readings: clock times, the age of the
-// newest reading, the order of an account's windows, the popup's height and
-// which way each account's arrows move it.
+// What the detail view says of its readings, and the popup height it asks for.
 
 import { canCut } from "./cut.js";
 import { countdown } from "./pace.js";
@@ -29,8 +27,6 @@ export function clockText(ms, now) {
     : `${WEEKDAYS[date.getDay()]} ${time}`;
 }
 
-// `Read 2m ago`: the age of the newest reading at `now`, or null before the
-// first read.
 export function ageText(readings, now) {
   const times = readings
     .map((reading) => reading.fetchedAt)
@@ -43,8 +39,6 @@ export function ageText(readings, now) {
 const isGeneral = (window) => !window.id.includes(":");
 const isModel = (window) => window.id.startsWith("7d:");
 
-// The general windows longest first, then the per-model ones, then the
-// others, each group otherwise in the order given.
 export function windowsInOrder(windows) {
   const general = windows
     .filter(isGeneral)
@@ -56,23 +50,16 @@ export function windowsInOrder(windows) {
   return [...general, ...models, ...others];
 }
 
-// The heights the detail view draws, in px.
 export const HEIGHTS = {
   header: 46,
   footer: 57,
-  // Show in status bar: 10 under the notifications switch, its 18 px switch.
   strip: 28,
   empty: 80,
-  // An account: its padding (11 above, 13 below), its 1 px rule and its
-  // 24 px label line.
   account: 49,
-  // The email line, with its 1 px gap.
   who: 17,
-  // A window: 11 above, its 16 px line, 6 to its bar and the bar.
   window: 33,
   full: 6,
   thin: 3,
-  // A `Login ends` or `Login ended` line, 12 above.
   fact: 28,
 };
 
@@ -114,12 +101,8 @@ export function nameLine(window, width, { percent, reset, clock }) {
     : { dollars: null, tooltip: `${name} · ${dollars}`, cell };
 }
 
-/** The most the popup asks for; past it the accounts scroll. */
 export const OPEN_MAX = 640;
 
-// The px a popup needs to show `readings` whole, at most `OPEN_MAX`;
-// `accounts` (as `store.accounts()` gives them) add their email lines, and
-// `strip` the footer's Show in status bar.
 export function openHeight(readings, accounts = [], { strip = false } = {}) {
   const sections = readings.map((reading) => {
     const windows = reading.status === "signed-out" ? [] : reading.windows;
@@ -145,17 +128,12 @@ export function openHeight(readings, accounts = [], { strip = false } = {}) {
   return Math.min(OPEN_MAX, HEIGHTS.header + body + footer + 2);
 }
 
-// The arrows of account `id` among `readings` (in the person's order):
-// `{ up, down }`, whether it can move each way; null when there is one
-// account, or `id` is none of them.
 export function arrowsOf(readings, id) {
   const index = readings.findIndex((reading) => reading.id === id);
   if (readings.length < 2 || index < 0) return null;
   return { up: index > 0, down: index < readings.length - 1 };
 }
 
-// Moves account `id` one place up (`delta` -1) or down (1) when its arrow
-// that way can; the store's answer, or nothing.
 export function moveAccount(view, id, delta) {
   const arrows = arrowsOf(view.readings, id);
   const can = delta < 0 ? arrows?.up : arrows?.down;

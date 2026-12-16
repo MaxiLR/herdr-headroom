@@ -7,7 +7,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// maxi · Terac with its 5-hour window at 91 %, its weekly window at 41 %.
 const at91 = () =>
   reading({
     label: "maxi · Terac",
