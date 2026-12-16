@@ -37,6 +37,21 @@ test("every sign-in failure reads as one line from its kind", () => {
   assert.equal(errorText("cancelled", "claude"), null);
 });
 
+test("a Codex address from another sign-in reads as an address", () => {
+  assert.equal(
+    errorText("state", "codex"),
+    "That address is from another sign-in. Start again.",
+  );
+  assert.equal(
+    errorText("state", "claude"),
+    "That code is from another sign-in. Start again.",
+  );
+  assert.equal(
+    errorText("rejected", "codex"),
+    "OpenAI did not accept the code.",
+  );
+});
+
 test("the Codex wait counts down to its deadline", () => {
   assert.equal(stopsIn(NOW + 14 * MINUTE, NOW), "stops in 14m");
   assert.equal(stopsIn(NOW - 2 * MINUTE, NOW), "stops in <1m");
@@ -96,6 +111,17 @@ test("a sign-in hands the store whether to use the device code", () => {
   });
   assert.deepEqual(begin("codex").store.calls[0].options, { device: false });
   assert.deepEqual(begin("claude").store.calls[0].options, { device: false });
+});
+
+test("the dialog's state holds which Codex step is shown, and Back resets it", () => {
+  assert.equal(dialogState().device, false);
+  assert.equal(begin("codex").state.device, false);
+  const { state } = begin("codex", { device: true });
+  assert.equal(state.device, true);
+  assert.deepEqual(structuredClone(state), state);
+  backToProviders(state);
+  assert.equal(state.device, false);
+  assert.deepEqual(state, dialogState());
 });
 
 test("stopping a sign-in cancels it and a waiting readCode gets null", async () => {
