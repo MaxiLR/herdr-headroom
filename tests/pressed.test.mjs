@@ -302,7 +302,7 @@ test("Back, Copy and Open take the selected ground, Cancel falls to 72 %; an emp
   assertNotPressed(lines, "connect");
 });
 
-const PASTE = `view.ui.connectLive.input.set_value("code#state");`;
+const PASTE = `view.ui.connectLive.inputs.claude.set_value("code#state");`;
 
 test("Connect with a pasted code falls to 72 %; while checking it has no pressed look", (t) => {
   const ready = drawConnect(
