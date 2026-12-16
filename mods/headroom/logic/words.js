@@ -51,6 +51,22 @@ export function numbersText(
     : `${percentText(window)} · ${left}`;
 }
 
+export function amountText(amount, currency) {
+  const cents = Math.round(Math.round(amount * 1e6) / 1e4);
+  const whole = String(Math.floor(cents / 100)).replace(
+    /\B(?=(\d{3})+$)/g,
+    ",",
+  );
+  const number = `${whole}.${String(cents % 100).padStart(2, "0")}`;
+  return currency === "USD" ? `$${number}` : `${number} ${currency}`;
+}
+
+export function spendText(window) {
+  if (!window.spend) return null;
+  const { used, limit, currency } = window.spend;
+  return `${amountText(used, currency)} of ${amountText(limit, currency)} spent`;
+}
+
 // Why the last read of `reading` failed and, when it has one, how old its
 // last good read is at `now`: `12m old · network`.
 export function failedText(reading, now) {

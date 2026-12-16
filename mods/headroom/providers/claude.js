@@ -284,6 +284,22 @@ function spendWindowOf(extra, now) {
     ...utcMonthOf(now),
     usedFraction: Math.min(Math.max(used / limit, 0), 1),
     atLimit: extra.spend_limit_reached === true || used >= limit,
+    spend: spendOf(extra, used, limit),
+  };
+}
+
+function spendOf(extra, used, limit) {
+  const places = Number.isInteger(extra.decimal_places)
+    ? extra.decimal_places
+    : 2;
+  const unit = 10 ** places;
+  return {
+    used: used / unit,
+    limit: limit / unit,
+    currency:
+      typeof extra.currency === "string" && extra.currency !== ""
+        ? extra.currency.toUpperCase()
+        : "USD",
   };
 }
 

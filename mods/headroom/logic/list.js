@@ -3,7 +3,13 @@
 import { levelOf } from "./levels.js";
 import { untilReset } from "./pace.js";
 import { barOf, rowOf } from "./rows.js";
-import { failedText, loginText, numbersText, percentText } from "./words.js";
+import {
+  failedText,
+  loginText,
+  numbersText,
+  percentText,
+  spendText,
+} from "./words.js";
 
 /** Below this width the 5-hour numbers lose their word. */
 export const NARROW_PX = 220;
@@ -110,10 +116,12 @@ export function listRowOf(reading, now, width) {
 
 // `Weekly 41% used, resets in 4d 6h`: one window for a screen reader.
 function spokenOf(window, now, failed) {
-  const used =
+  const percent =
     levelOf(window) === "limit"
       ? `${window.label} at limit`
       : `${window.label} ${percentText(window)} used`;
+  const spent = spendText(window);
+  const used = spent === null ? percent : `${percent}, ${spent}`;
   if (failed) return used;
   const left = untilReset(window, now);
   return left == null ? `${used}, not started` : `${used}, resets in ${left}`;
