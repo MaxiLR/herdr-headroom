@@ -1065,6 +1065,23 @@ test("below 340 px, where the clock time goes, the dollars are not drawn either"
   assert.ok(elementOf(lines, "Monthly").includes(tooltip(SHARED)), show(lines));
 });
 
+test("below 340 px a failed read draws its last percentage without the dollars", (t) => {
+  const lines = drawSpending(
+    t,
+    330,
+    spendingMaxi([spendingMonthly()], {
+      status: "stale",
+      fetchedAt: DEC_16 - 12 * MINUTE,
+      error: "network",
+    }),
+  );
+  if (!lines) return;
+  const drawn = texts(inside(lines, "account-0"));
+  const start = drawn.indexOf("Monthly");
+  assert.deepEqual(drawn.slice(start), ["Monthly", "1%"], show(lines));
+  assert.ok(elementOf(lines, "Monthly").includes(tooltip(SHARED)), show(lines));
+});
+
 test("the dollars stay muted at critical and at the limit; the percentage takes the level colour", (t) => {
   for (const [width, window, percent] of [
     [510, spendingMonthly(0.95), "95%"],

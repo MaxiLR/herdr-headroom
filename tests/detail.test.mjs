@@ -200,6 +200,16 @@ test("stacked, without the clock time or the reset the dollars need less room", 
   assert.equal(nameLine(monthly(), 280, failed).dollars, null);
 });
 
+test("stacked below 340 px, where the clock time goes, a failed read's dollars give way too", () => {
+  const failed = { percent: "1%", reset: null, clock: null };
+  for (const width of [300, 320, 330, 339]) {
+    const line = nameLine(monthly(), width, failed);
+    assert.equal(line.dollars, null, `${width}`);
+    assert.equal(line.tooltip, SHARED, `${width}`);
+  }
+  assert.equal(nameLine(monthly(), 340, failed).dollars, DOLLARS);
+});
+
 test("one line, the dollars are not drawn at 560 px: the name keeps its 120 px cell", () => {
   assert.deepEqual(nameLine(monthly(), 560, BESIDE), {
     dollars: null,

@@ -109,7 +109,7 @@ export function nameLine(window, width, { percent, reset, clock }) {
   const needed =
     textWidth(name, NAME_SIZE) + WINDOW_GAP + textWidth(dollars, WINDOW_SMALL);
   const room = wide ? cell + width - WIDE_PX : cell;
-  return needed <= room
+  return width >= NARROW_PX && needed <= room
     ? { dollars, tooltip: null, cell: wide ? needed : cell }
     : { dollars: null, tooltip: `${name} · ${dollars}`, cell };
 }
