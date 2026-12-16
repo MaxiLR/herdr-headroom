@@ -10,10 +10,18 @@ import { Switch, h_flex, v_flex } from "gpui-base";
 import { accountViewOf, openAccount, openRemove } from "../logic/account.js";
 import { canCut } from "../logic/cut.js";
 import {
+  NAME_COLUMN,
+  NAME_SIZE,
+  NARROW_PX,
+  SIDES,
+  WIDE_PX,
+  WINDOW_GAP,
+  WINDOW_SMALL,
   ageText,
   arrowsOf,
   clockText,
   moveAccount,
+  nameLine,
   openHeight,
   windowsInOrder,
 } from "../logic/detail.js";
@@ -44,15 +52,10 @@ const PLUS = "mods/workspace-chrome/plus.svg";
 
 /** The popup's width, and the width drawn before the first layout. */
 const WIDTH = 380;
-/** From this width each window is one line. */
-const WIDE_PX = 520;
-/** Below this width the reset's clock time is dropped. */
-const NARROW_PX = 340;
 
 // An account's sides, and on its first line the mark, the gaps, the arrows and
 // the three dots, 2 px apart, and the font sizes of the label, the plan, why
 // the last read failed and Sign in again.
-const SIDES = 16;
 const LINE = { mark: 16, gap: 8, control: 22, between: 2 };
 const LABEL = 13;
 const PLAN = 12;
@@ -61,13 +64,6 @@ const SIGN_IN = 12;
 // The email line's indent, font size and gap, and what sits between its parts.
 const WHO = { left: 24, size: 11.5, gap: 4 };
 const WHO_BETWEEN = 2 * WHO.gap + textWidth("·", WHO.size);
-// A window's name and the numbers beside it below WIDE_PX, the font sizes of
-// the name (and its percentage) and of the reset and clock time; from WIDE_PX
-// the name's column.
-const WINDOW_GAP = 8;
-const NAME = 12;
-const WINDOW_SMALL = 11.5;
-const NAME_COLUMN = 120;
 
 const NOTIFY = "Notify at 90% and at the limit";
 const STRIP = "Show in status bar";
@@ -544,25 +540,21 @@ function windowView(window, id, view, { dimmed, wide, narrow, width }) {
     },
     t,
   );
-  const beside = [
-    [percent, NAME],
-    [reset, WINDOW_SMALL],
-    [clock, WINDOW_SMALL],
-  ].filter(([text]) => text !== null);
-  const namePlace = wide
-    ? NAME_COLUMN
-    : beside.reduce(
-        (left, [text, size]) => left - WINDOW_GAP - textWidth(text, size),
-        width - 2 * SIDES,
-      );
+  const line = nameLine(window, width, { percent, reset, clock });
   const name = div()
     .min_w(0)
     .truncate()
     .text_color(t.muted)
-    .when(canCut(window.label, NAME, namePlace), (el) =>
-      el.tooltip(window.label),
-    )
+    .when(line.tooltip !== null, (el) => el.tooltip(line.tooltip))
     .child(window.label);
+  const dollars =
+    line.dollars === null
+      ? null
+      : div()
+          .text_size(WINDOW_SMALL)
+          .text_color(t.muted)
+          .whitespace_nowrap()
+          .child(line.dollars);
   const number = div()
     .flex_none()
     .text_color(levelText(dimmed ? "normal" : level, t))
@@ -586,8 +578,19 @@ function windowView(window, id, view, { dimmed, wide, narrow, width }) {
       .h(16)
       .gap(14)
       .items_center()
-      .text_size(NAME)
-      .child(name.w(NAME_COLUMN).flex_none())
+      .text_size(NAME_SIZE)
+      .child(
+        (dollars === null
+          ? name
+          : h_flex()
+              .gap(WINDOW_GAP)
+              .items_center()
+              .child(name.flex_none())
+              .child(dollars.flex_none())
+        )
+          .w(line.cell)
+          .flex_none(),
+      )
       .child(div().flex_1().min_w(0).child(track))
       .child(number.w(56).text_right())
       .child(resets.w(104))
@@ -606,8 +609,9 @@ function windowView(window, id, view, { dimmed, wide, narrow, width }) {
         .mb(6)
         .gap(WINDOW_GAP)
         .items_center()
-        .text_size(NAME)
-        .child(name.flex_1())
+        .text_size(NAME_SIZE)
+        .child(dollars === null ? name.flex_1() : name.flex_none())
+        .when(dollars !== null, (el) => el.child(dollars.flex_1().min_w(0)))
         .child(number)
         .when(reset !== null, (el) => el.child(resets))
         .when(clock !== null, (el) => el.child(time.child(clock))),
