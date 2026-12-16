@@ -9,6 +9,7 @@ import {
   withId,
 } from "./helpers/draw.mjs";
 import { NOW, reading, win } from "./helpers/fakes.mjs";
+import { textWidth } from "../mods/headroom/logic/strip.js";
 
 test("the detail view draws each account and Connect account", (t) => {
   const lines = drawForm(t, "detail", {
@@ -290,6 +291,9 @@ test("at 560 px each window is one line: name, bar, percentage, reset, clock", (
   assert.ok(at(lines, "Mon 20:30") > at(lines, "resets in 4d 6h"));
   assert.ok(at(lines, "16:18") > 0, show(lines));
 });
+
+const DEC_16 = new Date(2026, 11, 16, 14, 30).getTime();
+const DEC_31_1900 = new Date(2026, 11, 31, 19, 0).getTime();
 
 test("the notifications switch is on when notifications are", (t) => {
   const lines = draw(t, { readings: [maxi()], notify: true });
@@ -815,6 +819,62 @@ for (const [read, turning] of [
     }
   });
 }
+
+const monthlyMaxi = () =>
+  maxi({
+    fetchedAt: DEC_16 - 2 * MINUTE,
+    loginEndsAt: null,
+    windows: [
+      win("month", 0.41, DEC_31_1900, {
+        label: "Monthly",
+        durationMs: 31 * DAY,
+      }),
+    ],
+  });
+
+function columnOf(lines, text) {
+  const index = at(lines, text);
+  if (index < 0) return null;
+  const depth = lines[index].search(/\S/);
+  const parent = lines
+    .slice(0, index)
+    .reverse()
+    .find((line) => line.search(/\S/) < depth);
+  const width = parent?.match(/\.w\[Number\(([\d.]+)\)\]/)?.[1];
+  return width === undefined ? null : Number(width);
+}
+
+test("at 560 px a reset 15 days away draws its date and clock time whole in its column", (t) => {
+  const lines = draw(t, { width: 560, now: DEC_16, readings: [monthlyMaxi()] });
+  if (!lines) return;
+  assert.ok(
+    at(lines, "Dec 31 19:00") > at(lines, "resets in 15d 4h"),
+    show(lines),
+  );
+  const column = columnOf(lines, "Dec 31 19:00");
+  assert.ok(
+    column !== null && column >= textWidth("Dec 31 19:00", 11.5),
+    `column ${column}\n${show(lines)}`,
+  );
+});
+
+test("stacked at 380 px a reset 15 days away draws its date and clock time", (t) => {
+  const lines = draw(t, { now: DEC_16, readings: [monthlyMaxi()] });
+  if (!lines) return;
+  assert.match(
+    sentence(lines),
+    /Monthly 41% resets in 15d 4h Dec 31 19:00/,
+    show(lines),
+  );
+});
+
+test("at 300 px a reset 15 days away drops its date and clock time", (t) => {
+  const lines = draw(t, { width: 300, now: DEC_16, readings: [monthlyMaxi()] });
+  if (!lines) return;
+  const all = sentence(lines);
+  assert.match(all, /Monthly 41% resets in 15d 4h/, show(lines));
+  assert.doesNotMatch(all, /Dec 31|19:00/, show(lines));
+});
 
 // Text longer than any place in a 380 px popup can hold.
 const LONG_LABEL = "Personal Claude account for weekends and side projects";

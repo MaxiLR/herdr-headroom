@@ -51,6 +51,28 @@ test("clockText names the weekday for a reset on another day", () => {
   );
 });
 
+test("clockText gives the date with the time for a reset more than 6 days away", () => {
+  assert.equal(
+    clockText(new Date(2026, 11, 31, 19, 0).getTime(), THURSDAY),
+    "Dec 31 19:00",
+  );
+  assert.equal(
+    clockText(new Date(2026, 10, 27, 9, 5).getTime(), THURSDAY),
+    "Nov 27 09:05",
+  );
+});
+
+test("clockText keeps the weekday exactly 6 days away and takes the date a minute later", () => {
+  assert.equal(
+    clockText(new Date(2026, 10, 18, 14, 30).getTime(), THURSDAY),
+    "Wed 14:30",
+  );
+  assert.equal(
+    clockText(new Date(2026, 10, 18, 14, 31).getTime(), THURSDAY),
+    "Nov 18 14:31",
+  );
+});
+
 test("ageText says how old the newest reading is", () => {
   const readings = [
     reading({ fetchedAt: NOW - 9 * MINUTE }),
