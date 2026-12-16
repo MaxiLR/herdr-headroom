@@ -157,6 +157,34 @@ test("each account is a button that opens its account view, named with its numbe
   assert.match(first, /:on_click/);
 });
 
+test("an account billed by usage is named with the dollars it has spent", (t) => {
+  const lines = drawForm(t, "strip", {
+    size: { width: 640, height: 28 },
+    readings: [
+      reading({
+        windows: [
+          win("month", 0.01, NOW + 15 * DAY + 4 * HOUR, {
+            label: "Monthly",
+            durationMs: 30 * DAY,
+            spend: { used: 42.64, limit: 4250, currency: "USD" },
+          }),
+        ],
+      }),
+    ],
+    layout: ALONE,
+  });
+  if (!lines) return;
+  const first = withId(lines, "account-0") ?? "";
+  const words =
+    "maxi: Monthly 1% · $42.64 of $4,250.00 spent · resets in 15d 4h";
+  assert.ok(first.includes(`:tooltip[Str(${JSON.stringify(words)})]`), first);
+  assert.ok(
+    first.includes(`:accessibility_label[Str(${JSON.stringify(words)})]`),
+    first,
+  );
+  assert.deepEqual(texts(lines), ["maxi", "1%"], lines.join("\n"));
+});
+
 test("sign in again: a faded mark and the ! badge, no bars, no percentage", (t) => {
   const lines = drawForm(t, "strip", {
     size: { width: 640, height: 28 },

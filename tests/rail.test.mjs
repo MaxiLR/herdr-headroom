@@ -126,6 +126,60 @@ test("a failed read's tooltip gives the percents and why the read failed", () =>
   );
 });
 
+const MONTH_RESET = NOW + 15 * DAY + 4 * HOUR;
+const SPENT = { used: 42.64, limit: 4250, currency: "USD" };
+const monthly = (usedFraction, overrides = {}) =>
+  win("month", usedFraction, MONTH_RESET, {
+    label: "Monthly",
+    durationMs: 30 * DAY,
+    spend: SPENT,
+    ...overrides,
+  });
+const withoutSpend = ({ spend, ...window }) => window;
+
+test("a Monthly window's tooltip gives the dollars after its percent", () => {
+  assert.equal(
+    railTooltip(reading({ windows: [monthly(0.01)] }), NOW),
+    "maxi: Monthly 1% · $42.64 of $4,250.00 spent · resets in 15d 4h",
+  );
+});
+
+test("a Monthly window's tooltip at its limit and after a failed read keep the dollars", () => {
+  const atLimit = monthly(1, {
+    atLimit: true,
+    spend: { ...SPENT, used: 4250 },
+  });
+  assert.equal(
+    railTooltip(reading({ windows: [atLimit] }), NOW),
+    "maxi: Monthly At limit · $4,250.00 of $4,250.00 spent · 15d 4h",
+  );
+  assert.equal(
+    railTooltip(
+      reading({
+        status: "error",
+        error: "network",
+        fetchedAt: NOW - 12 * MINUTE,
+        windows: [monthly(0.01)],
+      }),
+      NOW,
+    ),
+    "maxi: Monthly 1% · $42.64 of $4,250.00 spent · Read failed: 12m old · network",
+  );
+});
+
+test("the rail's number is the same with and without spend", () => {
+  const window = monthly(0.01);
+  assert.deepEqual(
+    railNumber(rowOf(reading({ windows: [window] }), NOW)),
+    railNumber(rowOf(reading({ windows: [withoutSpend(window)] }), NOW)),
+  );
+  assert.deepEqual(railNumber(rowOf(reading({ windows: [window] }), NOW)), {
+    text: "1%",
+    tag: "",
+    level: "normal",
+  });
+});
+
 test("a first read's tooltip says it is being read", () => {
   assert.equal(
     railTooltip(

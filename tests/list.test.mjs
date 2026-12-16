@@ -254,6 +254,81 @@ test("a row is spoken with its label, each window's use and its reset", () => {
   );
 });
 
+const MONTH_RESET = NOW + 15 * DAY + 4 * HOUR;
+const SPENT = { used: 42.64, limit: 4250, currency: "USD" };
+const monthly = (usedFraction, overrides = {}) =>
+  win("month", usedFraction, MONTH_RESET, {
+    label: "Monthly",
+    durationMs: 30 * DAY,
+    spend: SPENT,
+    ...overrides,
+  });
+const withoutSpend = ({ spend, ...window }) => window;
+
+test("a Monthly window with spend says the dollars after its percent", () => {
+  assert.equal(
+    listRowOf(reading({ windows: [monthly(0.01)] }), NOW, WIDE).spoken,
+    "maxi, Monthly 1% used, $42.64 of $4,250.00 spent, resets in 15d 4h",
+  );
+});
+
+test("a Monthly window at its limit says the dollars after at limit", () => {
+  const atLimit = monthly(1, {
+    atLimit: true,
+    spend: { ...SPENT, used: 4250 },
+  });
+  assert.equal(
+    listRowOf(reading({ windows: [atLimit] }), NOW, WIDE).spoken,
+    "maxi, Monthly at limit, $4,250.00 of $4,250.00 spent, resets in 15d 4h",
+  );
+});
+
+test("a failed read of a Monthly window still says the dollars", () => {
+  const row = listRowOf(
+    reading({
+      status: "stale",
+      fetchedAt: NOW - 12 * MINUTE,
+      error: "network",
+      windows: [monthly(0.01)],
+    }),
+    NOW,
+    WIDE,
+  );
+  assert.equal(
+    row.spoken,
+    "maxi, Monthly 1% used, $42.64 of $4,250.00 spent, 12m old · network",
+  );
+});
+
+test("the numbers on screen are the same with and without spend", () => {
+  for (const fields of [
+    {},
+    { status: "stale", fetchedAt: NOW - 12 * MINUTE, error: "network" },
+  ]) {
+    for (const width of [WIDE, NARROW]) {
+      const window = monthly(0.01);
+      const spent = listRowOf(
+        reading({ ...fields, windows: [window] }),
+        NOW,
+        width,
+      );
+      const plain = listRowOf(
+        reading({ ...fields, windows: [withoutSpend(window)] }),
+        NOW,
+        width,
+      );
+      assert.deepEqual(spent.numbers, plain.numbers);
+    }
+  }
+  assert.deepEqual(
+    listRowOf(reading({ windows: [monthly(0.01)] }), NOW, WIDE).numbers,
+    {
+      left: { word: null, parts: ["1%", "resets in 15d 4h"], level: "normal" },
+      right: null,
+    },
+  );
+});
+
 // Fable, a per-model weekly window, at its limit.
 const fableAtLimit = () => win("7d:fable", 1, WEEKLY_RESET, { atLimit: true });
 const withFable = (windows = reading().windows) =>

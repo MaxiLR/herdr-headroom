@@ -191,13 +191,21 @@ test("unknown keys, seven_day_oauth_apps among them, are ignored", async () => {
 });
 
 const DAY = 86400000;
-const monthly = (usedFraction, resetsAt, durationMs, atLimit = false) => ({
+const SPENT = { used: 42.64, limit: 4250, currency: "USD" };
+const monthly = (
+  usedFraction,
+  resetsAt,
+  durationMs,
+  atLimit = false,
+  spend = SPENT,
+) => ({
   id: "month",
   label: "Monthly",
   durationMs,
   usedFraction,
   resetsAt,
   atLimit,
+  spend,
 });
 
 test("a plan billed by usage reads its monthly spend limit as the monthly window, reset on the 1st UTC", async () => {
@@ -241,13 +249,47 @@ test("a reached spend limit is at its limit, its share held at 1", async () => {
     body: spendOf({ used_credits: 430000, spend_limit_reached: true }),
   }));
   assert.deepEqual(reached.windows, [
-    monthly(1, Date.UTC(2026, 11, 1), 30 * DAY, true),
+    monthly(1, Date.UTC(2026, 11, 1), 30 * DAY, true, {
+      used: 4300,
+      limit: 4250,
+      currency: "USD",
+    }),
   ]);
   const flagged = await readAnswered(() => ({
     status: 200,
     body: spendOf({ spend_limit_reached: true }),
   }));
   assert.equal(flagged.windows[0].atLimit, true);
+});
+
+test("the spend is in major units by its decimal places, 2 when the reply gives none", async () => {
+  const whole = await readAnswered(() => ({
+    status: 200,
+    body: spendOf({ monthly_limit: 4250, used_credits: 42, decimal_places: 0 }),
+  }));
+  assert.deepEqual(whole.windows, [
+    monthly(42 / 4250, Date.UTC(2026, 11, 1), 30 * DAY, false, {
+      used: 42,
+      limit: 4250,
+      currency: "USD",
+    }),
+  ]);
+  const cents = await readAnswered(() => ({ status: 200, body: spendOf({}) }));
+  assert.deepEqual(cents.windows[0].spend, SPENT);
+});
+
+test("the spend's currency is the reply's, upper-cased, and USD when it gives none", async () => {
+  const euros = await readAnswered(() => ({
+    status: 200,
+    body: spendOf({ currency: "eur" }),
+  }));
+  assert.deepEqual(euros.windows[0].spend, {
+    used: 42.64,
+    limit: 4250,
+    currency: "EUR",
+  });
+  const none = await readAnswered(() => ({ status: 200, body: spendOf({}) }));
+  assert.equal(none.windows[0].spend.currency, "USD");
 });
 
 test("spend that is off or has no monthly limit gives no window", async () => {
