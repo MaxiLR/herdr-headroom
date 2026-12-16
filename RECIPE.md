@@ -129,12 +129,22 @@ now`) at 11.5 px in `muted`, and a 26 px refresh control with a 14 px icon.
   with the text selected; Remove asks as the account view does.
 - Each window: a 16 px line at 12 px with its name in `muted`, the percent (or
   "At limit") in its level's number colour, `resets in 4d 6h` (or `not
-started`) and the reset's clock time (`16:20` today, else `Mon 20:30`) at
+started`) and the reset's clock time (`16:20` today, `Mon 20:30` within 6
+  days; a reset more than 6 days away shows its date, `Dec 31 19:00`) at
   11.5 px in `muted`; the bar 6 px below. After a failed read the percent is
   shown alone, as in the account view: no time to a reset, no clock time. From
   520 px wide each window is one line: name 120 px, bar, percent 56 px, reset
-  104 px, time 66 px. Below 340 px the clock time goes. Windows: the general
+  104 px, time 84 px. Below 340 px the clock time goes. Windows: the general
   ones longest first, then per model, then the others.
+- A Monthly window's dollars, "$42.64 of $4,250.00 spent" at 11.5 px in
+  `muted`, 8 px after its name on the name line, when they fit by the strip's
+  width estimate: stacked, in what the line leaves after the percent, the reset
+  and the clock time, 8 px apart; on one line, in the name's 120 px column and
+  every px past 520, which the name and the dollars then take from the bar.
+  Where they do not fit, and always below 340 px, the dollars give way before
+  the clock time does, and the name carries them in its tooltip
+  (`Monthly · $42.64 of $4,250.00 spent`). The other windows keep their
+  120 px name column.
 - `Login ends Dec 5` at 11.5 px, 12 px below the windows, in the high number
   colour in its last 3 days (`Login ends in 2 days`); `Login ended Nov 9` for a
   signed-out account.
@@ -162,10 +172,13 @@ that its windows scroll). Ground `popover`, text 13 px.
   `12m old · network` after a failed read) and a 26 px refresh control. Under
   it, 40 px in, the email and organization at 11.5 px in `muted`.
 - Each window, 13 px below the last, 16 px in: its name at 12 px in
-  `foreground`, its bar 6 px below (full, or thin for the 5-hour window), and 6
-  px below that a 14 px line at 11 px in `muted`: the percent (or "At limit")
-  in its level's number colour, `·` in `dim`, `resets in 4d 6h` (or `not
-started`), and the clock time on the right. A failed read: the bars dimmed,
+  `foreground` (a Monthly window's dollars, "$42.64 of $4,250.00 spent", at
+  11.5 px in `muted` on the right of that line, 12 px after it, never cut: the
+  name is cut instead), its bar 6 px below (full, or thin for the 5-hour
+  window), and 6 px below that a 14 px line at 11 px in `muted`: the percent
+  (or "At limit") in its level's number colour, `·` in `dim`, `resets in 4d 6h`
+  (or `not started`), and the clock time on the right, as in the detail view
+  (`16:20`, `Mon 20:30`, `Dec 31 19:00`). A failed read: the bars dimmed,
   the percents alone. Not read yet: a pair of empty tracks. Signed out: no
   bars.
 - When a bar carries its pace mark, 14 px below: an 18 px key (a full bar half
@@ -214,10 +227,21 @@ provider is chosen.
   shows the code works too."; Cancel and Connect (on `solid`, disabled at 45 %
   until a code is pasted, a spinner while it is checked, 98 px at least so it
   keeps one width with the spinner and without).
-- Codex: "Your browser opened OpenAI's sign-in page. Enter this code there.";
-  the device code in mono at 22 px medium in a 56 px box with Copy; the address
-  with Copy and Open; Herdr's spinner in `working` with "Waiting for you to
-  approve" and `stops in 14m`; Cancel.
+- Codex, the browser step first, drawn as Claude's: "Your browser opened
+  OpenAI's sign-in page. Approve there. Your browser then lands on a page that
+  won't load: copy its address."; the sign-in address with Copy and Open; a
+  36 px field "Address from your browser" (placeholder
+  `http://localhost:1455/auth/callback?code=…`); "The page says it can't
+  connect. That's expected: its address carries the code. The code alone works
+  too."; Cancel and Connect, with "Use a device code instead" on the left at
+  12 px in `muted`, underlined, a quiet word with the `hover` ground rather
+  than a button.
+- Codex with a device code: "Your browser opened OpenAI's sign-in page. Enter
+  this code there."; the device code in mono at 22 px medium in a 56 px box
+  with Copy; the address with Copy and Open; Herdr's spinner in `working` with
+  "Waiting for you to approve" and `stops in 14m`; "Sign in with the browser
+  instead" where the other step has its word, and Cancel.
+- Sign in again for a Codex account opens the browser step.
 - A failure is one line at 12 px in the critical number colour, and the
   primary button becomes "Start again".
 
@@ -264,21 +288,29 @@ computer.") over the view that asks, which stays open; the dialog deletes the
 account and closes, and the account view closes itself once its account is no
 longer connected. In the connect dialog Esc closes it; Copy reads "Copied" and
 turns back to "Copy" after 2 s (a second copy starts the 2 s again); Open opens
-the address in the browser.
+the address in the browser. "Use a device code instead" stops the browser
+sign-in and starts the device-code one; "Sign in with the browser instead"
+stops that and starts the browser sign-in anew.
 
 **Hovers.** Accounts and controls take the `hover` ground. In the rail and the
 strip the hover names the account and gives its numbers:
 `work: Weekly 41% · 4d 6h, 5-hour 62% · 1h 48m`; `work: Not read yet`;
 `work: Sign in again`; a failed read adds `· Read failed: 12m old · network`;
-a per-model window at its limit adds `, Fable at limit`. A label, an email and
-organization, a plan or a window's name that can be cut in its place (in the
-list, the account view and the detail view) carries its whole text as a
-tooltip, judged with the strip's width estimate; short text carries none.
+a per-model window at its limit adds `, Fable at limit`; a Monthly window gives
+its dollars after its percent,
+`work: Monthly 1% · $42.64 of $4,250.00 spent · resets in 15d 9h`. A list
+row's spoken text names the same numbers, the dollars too:
+`work, Monthly 1% used, $42.64 of $4,250.00 spent, resets in 15d 9h`. A label,
+an email and organization, a plan or a window's name that can be cut in its
+place (in the list, the account view and the detail view) carries its whole
+text as a tooltip, judged with the strip's width estimate; short text carries
+none.
 
 **Presses.** Every pressable answers at once, on pointer-down, with no
 transition, and each pressed look matches its hover. Rows, icon controls, the
 three dots, menu rows, the switches' lines, the account view's last row, the
-provider choices, Copy and Open take the `selected` ground. The buttons that
+provider choices, Copy, Open and the two words that switch the Codex sign-in
+take the `selected` ground. The buttons that
 hover on `selected` (Rename, Sign in again and Remove in the account view,
 Connect account in the detail view) take `selected` mixed 6 % toward
 `foreground` (`mix()`, its alpha moved 6 % too). Solid, red and dialog
@@ -362,7 +394,8 @@ width: 380, height, props: { form: "account", account } }`, `{ mod:
   `{ mod: "headroom", kind: "dialog", width: 380, props: { remove } }`. The
   mod registers no command.
 - Shared state: `headroom.readings` (`{ version: 1, accounts: [reading] }`, the
-  public interface in `docs/readings.md`), `headroom.prefs` (`{ notify }`),
+  public interface in `docs/readings.md`; a Monthly window, `month`, carries
+  `spend: { used, limit, currency }`), `headroom.prefs` (`{ notify }`),
   `headroom.notified` (`{ version: 1, keys }`), `headroom.fit`
   (`{ <layout name>: { <block id>: px } }`, the height last fitted per layout
   and block).
@@ -375,16 +408,28 @@ width: 380, height, props: { form: "account", account } }`, `{ mod:
   paste), exchanges and refreshes at `https://api.anthropic.com/v1/oauth/token`
   (JSON; refresh sends `anthropic-beta: oauth-2025-04-20`) and reads
   `https://api.anthropic.com/api/oauth/usage` (`five_hour`, `seven_day`,
-  `seven_day_<model>`, and the `limits` list as a fallback). Codex asks
-  `https://auth.openai.com/api/accounts/deviceauth/usercode` for a device code,
-  opens `https://auth.openai.com/codex/device`, polls
-  `https://auth.openai.com/api/accounts/deviceauth/token`, exchanges and
-  refreshes at `https://auth.openai.com/oauth/token` (form body, redirect
-  `https://auth.openai.com/deviceauth/callback`), takes the account from the
-  token's `https://api.openai.com/auth` and `https://api.openai.com/profile`
-  claims, and reads `https://chatgpt.com/backend-api/wham/usage` with
+  `seven_day_<model>`, and the `limits` list as a fallback; `extra_usage` as
+  the Monthly window, only without a weekly and a 5-hour window, resetting on
+  the 1st at 00:00 UTC). Codex signs in with PKCE (S256) at
+  `https://auth.openai.com/oauth/authorize` (the Codex CLI's client id,
+  `originator=codex_cli_rs`, scopes `openid profile email offline_access`,
+  redirect `http://localhost:1455/auth/callback`, an address on this computer
+  nothing listens on: the person pastes the address the browser lands on, or
+  the bare code, and an address whose `state` is another sign-in's is
+  refused), or with a device code: it asks
+  `https://auth.openai.com/api/accounts/deviceauth/usercode` for one, opens
+  `https://auth.openai.com/codex/device` and polls
+  `https://auth.openai.com/api/accounts/deviceauth/token`. Either exchanges at
+  `https://auth.openai.com/oauth/token`, a form with `grant_type`, `client_id`,
+  the `code`, the `code_verifier` and the sign-in's own `redirect_uri` (the
+  device code's is `https://auth.openai.com/deviceauth/callback`), and
+  refreshes there; takes the account from the token's
+  `https://api.openai.com/auth` and `https://api.openai.com/profile` claims;
+  and reads `https://chatgpt.com/backend-api/wham/usage` with
   `ChatGPT-Account-Id` (`rate_limit.primary_window`, `secondary_window`, named
-  by `limit_window_seconds`, never by slot; `additional_rate_limits`).
+  by `limit_window_seconds`, never by slot; then
+  `spend_control.individual_limit` as the Monthly window; then
+  `additional_rate_limits`).
 - Shipped art: `mods/workspace-chrome/spinner.svg`,
   `mods/workspace-chrome/plus.svg`, `mods/workspace-chrome/chevron-left.svg`,
   `mods/workspace-chrome/chevron-right.svg`,
@@ -396,8 +441,9 @@ width: 380, height, props: { form: "account", account } }`, `{ mod:
   `AbortController` or `setTimeout`: build PKCE bytes by hand, wait with
   `cx.sleep`. `fetch` exposes no response headers, so a provider's
   `Retry-After` cannot be honored: a failed read waits a flat 5 minutes. A mod
-  cannot listen on a port, so Claude's sign-in is the paste-the-code flow. A
-  mod may import only from its own folder.
+  cannot listen on a port, so Claude's sign-in is the paste-the-code flow, and
+  Codex's browser sign-in has the person paste the address of the page that
+  does not load. A mod may import only from its own folder.
 - **Reading too often.** Claude's usage endpoint has answered 429 to tools
   reading it every 30 to 60 seconds, and stays refusing for minutes. Read it
   about every 2 minutes at most (5 seconds less with the check's slack), only
@@ -431,8 +477,9 @@ width: 380, height, props: { form: "account", account } }`, `{ mod:
   ids (`9d1c250a-e61b-44d9-88ed-5944d1962f5e`, `app_EMoamEEZ73f0CkXaXp7hrann`),
   not approved for third-party use; they can change without notice. Claude's
   login ends 30 days after sign-in whatever happens. A Codex weekly-only plan
-  reports its week in `primary_window`. Error text is built from a known kind,
-  never from a response body.
+  reports its week in `primary_window`. A workspace admin can turn off device
+  code sign-in; the browser sign-in still works there, so it comes first.
+  Error text is built from a known kind, never from a response body.
 - **Sizes.** Text cannot be measured: the strip estimates an ASCII glyph at 0.6
   of the font size and any other at 1.1, meant never to fall short of the drawn
   width, and counts a label at 92 px at most. The same estimate decides
@@ -458,9 +505,10 @@ width: 380, height, props: { form: "account", account } }`, `{ mod:
 
 - `herdr-app check mods/headroom` passes with an empty Herdr home and draws "No
   accounts yet" with "Connect account".
-- Connecting a Claude account (pasted code) and a Codex account (device code)
-  adds one row each; connecting the same account again replaces its login and
-  keeps its row.
+- Connecting a Claude account (pasted code), a Codex account through the
+  browser (pasted address) and a Codex account with a device code adds one row
+  each; connecting the same account again replaces its login and keeps its
+  row.
 - `<Herdr home>/headroom/` is mode 700 and `vault.json` mode 600, and no token
   appears in `shared.json`.
 - A Codex plan with only a weekly window shows one bar; a Claude window with no

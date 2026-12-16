@@ -2,15 +2,17 @@
 // newest reading, the order of an account's windows, the popup's height and
 // which way each account's arrows move it.
 
+import { canCut } from "./cut.js";
 import { countdown } from "./pace.js";
 import { isThin } from "./rows.js";
+import { textWidth } from "./strip.js";
+import { shortDate, spendText } from "./words.js";
 
 const MINUTE = 60 * 1000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const two = (n) => String(n).padStart(2, "0");
 
-// `16:20` when `ms` falls on the local day of `now`, else `Mon 20:30`.
 export function clockText(ms, now) {
   const date = new Date(ms);
   const today = new Date(now);
@@ -19,7 +21,12 @@ export function clockText(ms, now) {
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
     date.getDate() === today.getDate();
-  return sameDay ? time : `${WEEKDAYS[date.getDay()]} ${time}`;
+  if (sameDay) return time;
+  const weekdayFormEnds = new Date(today);
+  weekdayFormEnds.setDate(today.getDate() + 6);
+  return ms > weekdayFormEnds.getTime()
+    ? `${shortDate(ms)} ${time}`
+    : `${WEEKDAYS[date.getDay()]} ${time}`;
 }
 
 // `Read 2m ago`: the age of the newest reading at `now`, or null before the
@@ -68,6 +75,44 @@ export const HEIGHTS = {
   // A `Login ends` or `Login ended` line, 12 above.
   fact: 28,
 };
+
+export const WIDE_PX = 520;
+export const NARROW_PX = 340;
+export const SIDES = 16;
+export const WINDOW_GAP = 8;
+export const NAME_SIZE = 12;
+export const WINDOW_SMALL = 11.5;
+export const NAME_COLUMN = 120;
+
+export function nameLine(window, width, { percent, reset, clock }) {
+  const name = window.label;
+  const dollars = spendText(window);
+  const wide = width >= WIDE_PX;
+  const cell = wide
+    ? NAME_COLUMN
+    : [
+        [percent, NAME_SIZE],
+        [reset, WINDOW_SMALL],
+        [width < NARROW_PX ? null : clock, WINDOW_SMALL],
+      ].reduce(
+        (left, [text, size]) =>
+          text === null ? left : left - WINDOW_GAP - textWidth(text, size),
+        width - 2 * SIDES,
+      );
+  if (dollars === null) {
+    return {
+      dollars,
+      tooltip: canCut(name, NAME_SIZE, cell) ? name : null,
+      cell,
+    };
+  }
+  const needed =
+    textWidth(name, NAME_SIZE) + WINDOW_GAP + textWidth(dollars, WINDOW_SMALL);
+  const room = wide ? cell + width - WIDE_PX : cell;
+  return width >= NARROW_PX && needed <= room
+    ? { dollars, tooltip: null, cell: wide ? needed : cell }
+    : { dollars: null, tooltip: `${name} · ${dollars}`, cell };
+}
 
 /** The most the popup asks for; past it the accounts scroll. */
 export const OPEN_MAX = 640;

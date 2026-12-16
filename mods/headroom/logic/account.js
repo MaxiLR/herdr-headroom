@@ -7,7 +7,13 @@ import { ageText, clockText, OPEN_MAX, windowsInOrder } from "./detail.js";
 import { levelOf } from "./levels.js";
 import { untilReset } from "./pace.js";
 import { barOf, isThin, rowOf, stateOf } from "./rows.js";
-import { failedText, loginText, percentText, shortDate } from "./words.js";
+import {
+  failedText,
+  loginText,
+  percentText,
+  shortDate,
+  spendText,
+} from "./words.js";
 
 /** The popup's width, and the remove dialog's. */
 const WIDTH = 380;
@@ -132,6 +138,7 @@ function windowOf(window, now, failed) {
           ? null
           : "not started",
     clock: left === null ? null : clockText(window.resetsAt, now),
+    spend: spendText(window),
   };
 }
 

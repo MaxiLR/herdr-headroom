@@ -7,7 +7,7 @@ organizations is several accounts. Connecting the same account again replaces
 its login.
 
 **Provider** — A service whose usage limits Headroom reads: `claude` (a Claude
-Pro or Max subscription) or `codex` (a ChatGPT subscription). Each is one
+Pro, Max or Enterprise plan) or `codex` (a ChatGPT subscription). Each is one
 adapter in `mods/headroom/providers/` with `login`, `refresh`, `read` and
 `activeEveryMs`, how often its active accounts are read (without one, every
 5 minutes).
@@ -20,6 +20,10 @@ not active is **idle**; one whose last read failed is read as if idle.
 **Window** — One usage limit of an account over a stretch of time, as the
 provider reports it: its length, the share used and when it resets. The
 **5-hour** window (`5h`) and the **weekly** window (`7d`) are the general ones;
+a **monthly** window (`month`) is a spend limit for both providers and carries
+the amount spent and the limit: a Claude plan billed by usage (Enterprise) has
+it instead of both, resetting on the 1st at 00:00 UTC, and a Codex workspace
+member with a monthly spend limit has it, resetting when OpenAI says;
 a **per-model weekly** window (`7d:<model>`, Claude only) limits one model's
 use over the week. Codex can report windows of other lengths and additional
 named limits. Only the windows a plan has exist.
@@ -77,5 +81,7 @@ view. It closes itself when it opens another view (the detail view, or the
 connect dialog to sign in again) and when its account is no longer connected.
 
 **Connect dialog** — The dialog that signs an account in: choose Claude or
-Codex, then approve on the provider's page in the browser, pasting Claude's
-code or entering Codex's device code. It also signs an account in again.
+Codex, then approve on the provider's page in the browser. Claude's page shows
+a code to paste. Codex signs in through the browser with the pasted address of
+the page it lands on, or with a device code entered on OpenAI's page. It also
+signs an account in again, a Codex account through the browser first.

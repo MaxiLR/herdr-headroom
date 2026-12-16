@@ -9,6 +9,7 @@ import {
   withId,
 } from "./helpers/draw.mjs";
 import { NOW, reading, win } from "./helpers/fakes.mjs";
+import { textWidth } from "../mods/headroom/logic/strip.js";
 
 test("the detail view draws each account and Connect account", (t) => {
   const lines = drawForm(t, "detail", {
@@ -290,6 +291,9 @@ test("at 560 px each window is one line: name, bar, percentage, reset, clock", (
   assert.ok(at(lines, "Mon 20:30") > at(lines, "resets in 4d 6h"));
   assert.ok(at(lines, "16:18") > 0, show(lines));
 });
+
+const DEC_16 = new Date(2026, 11, 16, 14, 30).getTime();
+const DEC_31_1900 = new Date(2026, 11, 31, 19, 0).getTime();
 
 test("the notifications switch is on when notifications are", (t) => {
   const lines = draw(t, { readings: [maxi()], notify: true });
@@ -816,6 +820,62 @@ for (const [read, turning] of [
   });
 }
 
+const monthlyMaxi = () =>
+  maxi({
+    fetchedAt: DEC_16 - 2 * MINUTE,
+    loginEndsAt: null,
+    windows: [
+      win("month", 0.41, DEC_31_1900, {
+        label: "Monthly",
+        durationMs: 31 * DAY,
+      }),
+    ],
+  });
+
+function columnOf(lines, text) {
+  const index = at(lines, text);
+  if (index < 0) return null;
+  const depth = lines[index].search(/\S/);
+  const parent = lines
+    .slice(0, index)
+    .reverse()
+    .find((line) => line.search(/\S/) < depth);
+  const width = parent?.match(/\.w\[Number\(([\d.]+)\)\]/)?.[1];
+  return width === undefined ? null : Number(width);
+}
+
+test("at 560 px a reset 15 days away draws its date and clock time whole in its column", (t) => {
+  const lines = draw(t, { width: 560, now: DEC_16, readings: [monthlyMaxi()] });
+  if (!lines) return;
+  assert.ok(
+    at(lines, "Dec 31 19:00") > at(lines, "resets in 15d 4h"),
+    show(lines),
+  );
+  const column = columnOf(lines, "Dec 31 19:00");
+  assert.ok(
+    column !== null && column >= textWidth("Dec 31 19:00", 11.5),
+    `column ${column}\n${show(lines)}`,
+  );
+});
+
+test("stacked at 380 px a reset 15 days away draws its date and clock time", (t) => {
+  const lines = draw(t, { now: DEC_16, readings: [monthlyMaxi()] });
+  if (!lines) return;
+  assert.match(
+    sentence(lines),
+    /Monthly 41% resets in 15d 4h Dec 31 19:00/,
+    show(lines),
+  );
+});
+
+test("at 300 px a reset 15 days away drops its date and clock time", (t) => {
+  const lines = draw(t, { width: 300, now: DEC_16, readings: [monthlyMaxi()] });
+  if (!lines) return;
+  const all = sentence(lines);
+  assert.match(all, /Monthly 41% resets in 15d 4h/, show(lines));
+  assert.doesNotMatch(all, /Dec 31|19:00/, show(lines));
+});
+
 // Text longer than any place in a 380 px popup can hold.
 const LONG_LABEL = "Personal Claude account for weekends and side projects";
 const LONG_EMAIL = "maximilian.lindner-rodriguez@terac-engineering.example";
@@ -908,4 +968,194 @@ test("the usual accounts' labels, plans, emails, organizations and window names 
   for (const text of tooltips(lines)) {
     assert.ok(CONTROLS.has(text), `${text}\n${show(lines)}`);
   }
+});
+
+const DOLLARS = "$25.71 of $4,250.00 spent";
+const SHARED = `Monthly · ${DOLLARS}`;
+
+const spendingMonthly = (fraction = 0.01, overrides = {}) =>
+  win("month", fraction, DEC_31_1900, {
+    label: "Monthly",
+    durationMs: 31 * DAY,
+    spend: { used: 25.71, limit: 4250, currency: "USD" },
+    ...overrides,
+  });
+
+const spendingMaxi = (windows = [spendingMonthly()], overrides = {}) =>
+  maxi({
+    fetchedAt: DEC_16 - 2 * MINUTE,
+    loginEndsAt: null,
+    windows,
+    ...overrides,
+  });
+
+const drawSpending = (t, width, reading = spendingMaxi()) =>
+  draw(t, { width, now: DEC_16, readings: [reading] });
+
+function assertMuted(t, lines, text) {
+  const element = elementOf(lines, text);
+  assert.ok(
+    element.includes(
+      `.text_color[Str(${JSON.stringify(themeColour(t, "muted"))})]`,
+    ),
+    `${text} not muted\n${show(lines)}`,
+  );
+}
+
+test("stacked at 500 px the Monthly line draws the name, the dollars in muted 11.5 px, then the numbers", (t) => {
+  const lines = drawSpending(t, 500);
+  if (!lines) return;
+  const drawn = texts(inside(lines, "account-0"));
+  const start = drawn.indexOf("Monthly");
+  assert.deepEqual(
+    drawn.slice(start, start + 5),
+    ["Monthly", DOLLARS, "1%", "resets in 15d 4h", "Dec 31 19:00"],
+    show(lines),
+  );
+  const dollars = elementOf(lines, DOLLARS);
+  assert.ok(dollars.includes(".text_size[Number(11.5)]"), show(lines));
+  assertMuted(t, lines, DOLLARS);
+  assert.doesNotMatch(elementOf(lines, "Monthly"), /:tooltip/, show(lines));
+  assert.ok(
+    at(lines, { id: `bar-${MAXI}-month` }) > at(lines, "Dec 31 19:00"),
+    show(lines),
+  );
+});
+
+test("stacked at 380 px the dollars give way: the name carries them, the clock time stays", (t) => {
+  const lines = drawSpending(t, 380);
+  if (!lines) return;
+  assert.ok(!texts(lines).includes(DOLLARS), show(lines));
+  assert.ok(elementOf(lines, "Monthly").includes(tooltip(SHARED)), show(lines));
+  assert.match(
+    sentence(lines),
+    /Monthly 1% resets in 15d 4h Dec 31 19:00/,
+    show(lines),
+  );
+});
+
+test("one line at 700 px the dollars follow the name, before the bar", (t) => {
+  const lines = drawSpending(t, 700);
+  if (!lines) return;
+  const name = at(lines, "Monthly");
+  const dollars = at(lines, DOLLARS);
+  const bar = at(lines, { id: `bar-${MAXI}-month` });
+  assert.ok(name >= 0 && dollars > name && bar > dollars, show(lines));
+  assert.ok(at(lines, "1%") > bar, show(lines));
+  assert.ok(at(lines, "Dec 31 19:00") > at(lines, "resets in 15d 4h"));
+  assertMuted(t, lines, DOLLARS);
+  assert.doesNotMatch(elementOf(lines, "Monthly"), /:tooltip/, show(lines));
+});
+
+test("one line at 560 px the dollars give way to the name's tooltip", (t) => {
+  const lines = drawSpending(t, 560);
+  if (!lines) return;
+  assert.ok(!texts(lines).includes(DOLLARS), show(lines));
+  assert.ok(elementOf(lines, "Monthly").includes(tooltip(SHARED)), show(lines));
+  assert.ok(at(lines, "Dec 31 19:00") > 0, show(lines));
+});
+
+test("below 340 px, where the clock time goes, the dollars are not drawn either", (t) => {
+  const lines = drawSpending(t, 330);
+  if (!lines) return;
+  const all = sentence(lines);
+  assert.ok(!texts(lines).includes(DOLLARS), show(lines));
+  assert.doesNotMatch(all, /Dec 31|19:00/, show(lines));
+  assert.match(all, /Monthly 1% resets in 15d 4h/, show(lines));
+  assert.ok(elementOf(lines, "Monthly").includes(tooltip(SHARED)), show(lines));
+});
+
+test("below 340 px a failed read draws its last percentage without the dollars", (t) => {
+  const lines = drawSpending(
+    t,
+    330,
+    spendingMaxi([spendingMonthly()], {
+      status: "stale",
+      fetchedAt: DEC_16 - 12 * MINUTE,
+      error: "network",
+    }),
+  );
+  if (!lines) return;
+  const drawn = texts(inside(lines, "account-0"));
+  const start = drawn.indexOf("Monthly");
+  assert.deepEqual(drawn.slice(start), ["Monthly", "1%"], show(lines));
+  assert.ok(elementOf(lines, "Monthly").includes(tooltip(SHARED)), show(lines));
+});
+
+test("the dollars stay muted at critical and at the limit; the percentage takes the level colour", (t) => {
+  for (const [width, window, percent] of [
+    [510, spendingMonthly(0.95), "95%"],
+    [700, spendingMonthly(1, { atLimit: true }), "At limit"],
+  ]) {
+    const lines = drawSpending(t, width, spendingMaxi([window]));
+    if (!lines) return;
+    assert.ok(texts(lines).includes(DOLLARS), `${percent}\n${show(lines)}`);
+    assertMuted(t, lines, DOLLARS);
+    assert.ok(
+      !elementOf(lines, percent).includes(
+        `.text_color[Str(${JSON.stringify(themeColour(t, "muted"))})]`,
+      ),
+      `${percent}\n${show(lines)}`,
+    );
+  }
+});
+
+test("a failed read keeps the dollars where they fit beside its last percentage", (t) => {
+  const lines = drawSpending(
+    t,
+    380,
+    spendingMaxi([spendingMonthly()], {
+      status: "stale",
+      fetchedAt: DEC_16 - 12 * MINUTE,
+      error: "network",
+    }),
+  );
+  if (!lines) return;
+  const drawn = texts(inside(lines, "account-0"));
+  const start = drawn.indexOf("Monthly");
+  assert.deepEqual(drawn.slice(start), ["Monthly", DOLLARS, "1%"], show(lines));
+  assertMuted(t, lines, DOLLARS);
+});
+
+test("windows without spend beside a Monthly one keep their 120 px name column at 700 px", (t) => {
+  const lines = drawSpending(
+    t,
+    700,
+    spendingMaxi([win("7d", 0.41, DEC_31_1900), spendingMonthly()]),
+  );
+  if (!lines) return;
+  assert.match(
+    elementOf(lines, "Weekly"),
+    /\.w\[Number\(120\.0\)\]/,
+    show(lines),
+  );
+  assert.doesNotMatch(elementOf(lines, "Weekly"), /:tooltip/, show(lines));
+  assert.ok(texts(lines).includes(DOLLARS), show(lines));
+});
+
+test("as a popup the root's height is the same with and without the dollars", (t) => {
+  const popup = (reading) =>
+    drawForm(t, "detail", {
+      props: { form: "detail", overlay: "overlay-1" },
+      size: { width: 500, height: 640 },
+      now: DEC_16,
+      readings: [reading],
+      accounts: ACCOUNTS,
+    });
+  const height = (lines) =>
+    withId(lines, "detail-view")?.match(/\.h\[Number\(([\d.]+)\)\]/)?.[1];
+  const spent = popup(spendingMaxi());
+  if (!spent) return;
+  const plain = popup(
+    spendingMaxi([
+      win("month", 0.01, DEC_31_1900, {
+        label: "Monthly",
+        durationMs: 31 * DAY,
+      }),
+    ]),
+  );
+  assert.ok(texts(spent).includes(DOLLARS), show(spent));
+  assert.ok(!texts(plain).includes(DOLLARS), show(plain));
+  assert.equal(height(spent), "210.0", show(spent));
+  assert.equal(height(plain), "210.0", show(plain));
 });

@@ -190,6 +190,135 @@ test("unknown keys, seven_day_oauth_apps among them, are ignored", async () => {
   });
 });
 
+const DAY = 86400000;
+const SPENT = { used: 42.64, limit: 4250, currency: "USD" };
+const monthly = (
+  usedFraction,
+  resetsAt,
+  durationMs,
+  atLimit = false,
+  spend = SPENT,
+) => ({
+  id: "month",
+  label: "Monthly",
+  durationMs,
+  usedFraction,
+  resetsAt,
+  atLimit,
+  spend,
+});
+
+test("a plan billed by usage reads its monthly spend limit as the monthly window, reset on the 1st UTC", async () => {
+  const { result } = await readFixture("spend");
+  assert.deepEqual(result, {
+    ok: true,
+    plan: null,
+    windows: [monthly(4264 / 425000, Date.UTC(2026, 11, 1), 30 * DAY)],
+  });
+});
+
+test("in December the monthly window resets on the 1st of January", async () => {
+  const host = fakeHost({
+    now: Date.UTC(2026, 11, 16, 20, 0),
+    respond: () => ({ status: 200, body: fixture("spend") }),
+  });
+  const result = await claude.read(credentials, {
+    fetch: host.fetch,
+    now: host.now,
+  });
+  assert.deepEqual(result.windows, [
+    monthly(4264 / 425000, Date.UTC(2027, 0, 1), 31 * DAY),
+  ]);
+});
+
+const spendOf = (extra) => ({
+  five_hour: null,
+  seven_day: null,
+  extra_usage: {
+    is_enabled: true,
+    monthly_limit: 425000,
+    used_credits: 4264,
+    spend_limit_reached: false,
+    ...extra,
+  },
+});
+
+test("a reached spend limit is at its limit, its share held at 1", async () => {
+  const reached = await readAnswered(() => ({
+    status: 200,
+    body: spendOf({ used_credits: 430000, spend_limit_reached: true }),
+  }));
+  assert.deepEqual(reached.windows, [
+    monthly(1, Date.UTC(2026, 11, 1), 30 * DAY, true, {
+      used: 4300,
+      limit: 4250,
+      currency: "USD",
+    }),
+  ]);
+  const flagged = await readAnswered(() => ({
+    status: 200,
+    body: spendOf({ spend_limit_reached: true }),
+  }));
+  assert.equal(flagged.windows[0].atLimit, true);
+});
+
+test("the spend is in major units by its decimal places, 2 when the reply gives none", async () => {
+  const whole = await readAnswered(() => ({
+    status: 200,
+    body: spendOf({ monthly_limit: 4250, used_credits: 42, decimal_places: 0 }),
+  }));
+  assert.deepEqual(whole.windows, [
+    monthly(42 / 4250, Date.UTC(2026, 11, 1), 30 * DAY, false, {
+      used: 42,
+      limit: 4250,
+      currency: "USD",
+    }),
+  ]);
+  const cents = await readAnswered(() => ({ status: 200, body: spendOf({}) }));
+  assert.deepEqual(cents.windows[0].spend, SPENT);
+});
+
+test("the spend's currency is the reply's, upper-cased, and USD when it gives none", async () => {
+  const euros = await readAnswered(() => ({
+    status: 200,
+    body: spendOf({ currency: "eur" }),
+  }));
+  assert.deepEqual(euros.windows[0].spend, {
+    used: 42.64,
+    limit: 4250,
+    currency: "EUR",
+  });
+  const none = await readAnswered(() => ({ status: 200, body: spendOf({}) }));
+  assert.equal(none.windows[0].spend.currency, "USD");
+});
+
+test("spend that is off or has no monthly limit gives no window", async () => {
+  for (const extra of [
+    { is_enabled: false },
+    { monthly_limit: null },
+    { monthly_limit: 0 },
+  ]) {
+    const result = await readAnswered(() => ({
+      status: 200,
+      body: spendOf(extra),
+    }));
+    assert.deepEqual(result.windows, [], JSON.stringify(extra));
+  }
+});
+
+test("a plan with a weekly or 5-hour window keeps its extra usage out of its windows", async () => {
+  const result = await readAnswered(() => ({
+    status: 200,
+    body: {
+      ...spendOf({}),
+      five_hour: { utilization: 62, resets_at: "2026-11-12T10:48:00Z" },
+    },
+  }));
+  assert.deepEqual(result.windows, [
+    fiveHour(0.62, Date.UTC(2026, 10, 12, 10, 48)),
+  ]);
+});
+
 test("a null bucket gives no window", async () => {
   const { result } = await readFixture("null-bucket");
   assert.deepEqual(result, {

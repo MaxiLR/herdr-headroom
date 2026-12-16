@@ -114,6 +114,39 @@ test("a weekly window is named in lower case", () => {
   ]);
 });
 
+const billed = (used, flags = {}) =>
+  reading({
+    label: "maxi · Terac",
+    windows: [
+      win("month", used, NOW + 15 * DAY + 4 * HOUR, {
+        label: "Monthly",
+        durationMs: 30 * DAY,
+        spend: { used: used * 4250, limit: 4250, currency: "USD" },
+        ...flags,
+      }),
+    ],
+  });
+
+test("a Monthly window with spend posts at 90 % and at its limit, without the dollars", () => {
+  const host = fakeHost();
+  publish(host, [billed(0.91)], NOW);
+  publish(host, [billed(1, { atLimit: true })], NOW);
+
+  assert.deepEqual(host.toasts, [
+    {
+      title: "maxi · Terac is at 91% of its monthly limit",
+      body: "Resets in 15d 4h",
+      level: "warning",
+    },
+    {
+      title: "maxi · Terac reached its monthly limit",
+      body: "Resets in 15d 4h",
+      level: "error",
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(host.toasts), /\$|spent|4,?250/);
+});
+
 test("a window with no reset time posts a toast without a body", () => {
   const host = fakeHost();
   publish(host, [terac(1, { resetsAt: null })], NOW);

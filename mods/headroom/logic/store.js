@@ -304,11 +304,13 @@ export function createStore(host, { providers = allProviders } = {}) {
         signedInAt: account.signedInAt,
       })),
 
-    async connect(providerId, io) {
+    async connect(providerId, io, { device = false } = {}) {
       const provider = providers[providerId];
       if (!provider) return { ok: false, kind: "unexpected" };
       await start();
-      const result = await provider.login({
+      const login =
+        device && provider.deviceLogin ? provider.deviceLogin : provider.login;
+      const result = await login({
         fetch: host.fetch,
         now: host.now,
         random: host.random,

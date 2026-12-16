@@ -2,9 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   stripFit,
+  stripItem,
   stripSeparator,
   textWidth,
 } from "../mods/headroom/logic/strip.js";
+import { railTooltip } from "../mods/headroom/logic/rail.js";
+import { rowOf } from "../mods/headroom/logic/rows.js";
+import { NOW, reading, win } from "./helpers/fakes.mjs";
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 const block = (id, mod, extra = {}) => ({
   id,
@@ -267,6 +274,36 @@ test("a label of 30 letters counts 92 px", () => {
 
 const close = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
+
+const spentMonth = () =>
+  reading({
+    windows: [
+      win("month", 0.01, NOW + 15 * DAY + 4 * HOUR, {
+        label: "Monthly",
+        durationMs: 30 * DAY,
+        spend: { used: 42.64, limit: 4250, currency: "USD" },
+      }),
+    ],
+  });
+
+test("the words an item's tooltip and spoken name take say a Monthly window's dollars", () => {
+  assert.match(railTooltip(spentMonth(), NOW), /\$42\.64 of \$4,250\.00 spent/);
+});
+
+test("a Monthly window's item is the same with and without spend", () => {
+  const spent = spentMonth();
+  const { spend, ...window } = spent.windows[0];
+  const plain = reading({ windows: [window] });
+  assert.deepEqual(stripItem(rowOf(spent, NOW)), stripItem(rowOf(plain, NOW)));
+  assert.deepEqual(stripItem(rowOf(spent, NOW)), {
+    label: "maxi",
+    bars: true,
+    percent: "1%",
+    tag: "",
+    badge: false,
+    level: "normal",
+  });
+});
 
 test("a letter of ASCII counts 0.6 em, any other letter 1.1 em", () => {
   close(textWidth("maxi", 10), 24);

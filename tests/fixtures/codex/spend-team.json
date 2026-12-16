@@ -1,0 +1,28 @@
+{
+  "plan_type": "team",
+  "rate_limit": {
+    "allowed": true,
+    "limit_reached": false,
+    "primary_window": {
+      "used_percent": 30,
+      "limit_window_seconds": 604800,
+      "reset_after_seconds": 259200,
+      "reset_at": 1794733200
+    },
+    "secondary_window": null
+  },
+  "additional_rate_limits": null,
+  "spend_control": {
+    "reached": false,
+    "individual_limit": {
+      "source": "workspace_spend_controls",
+      "limit": "500",
+      "used": "120.5",
+      "remaining": "379.5",
+      "used_percent": 24,
+      "remaining_percent": 76,
+      "reset_after_seconds": 1609200,
+      "reset_at": 1796083200
+    }
+  }
+}

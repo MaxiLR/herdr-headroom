@@ -1,4 +1,4 @@
-// Claude (a Claude Pro or Max subscription): signs in the way Claude Code does
+// Claude (a Pro, Max or Enterprise plan): signs in the way Claude Code does
 // when the browser cannot call back (the page shows a code to paste), refreshes
 // the rotating tokens and reads the account's usage windows. The method and its
 // constants are oh-my-pi's (MIT).
@@ -24,6 +24,7 @@ const BETA = "oauth-2025-04-20";
 const WEEK_MS = 604800000;
 const WEEKLY = { id: "7d", label: "Weekly", durationMs: WEEK_MS };
 const FIVE_HOUR = { id: "5h", label: "5-hour", durationMs: 18000000 };
+const MONTHLY = { id: "month", label: "Monthly" };
 // `seven_day_<model>`: a per-model weekly bucket; `seven_day_oauth_apps` is not.
 const MODEL_BUCKET = /^seven_day_([a-z0-9]+)$/i;
 
@@ -264,7 +265,45 @@ function windowOf(known, bucket) {
   };
 }
 
-function windowsOf(usage) {
+function utcMonthOf(now) {
+  const today = new Date(now);
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth();
+  const startsAt = Date.UTC(year, month, 1);
+  const resetsAt = Date.UTC(year, month + 1, 1);
+  return { durationMs: resetsAt - startsAt, resetsAt };
+}
+
+function spendWindowOf(extra, now) {
+  if (!isRecord(extra) || extra.is_enabled !== true) return null;
+  const limit = numberOf(extra.monthly_limit);
+  const used = numberOf(extra.used_credits);
+  if (limit === null || limit <= 0 || used === null) return null;
+  return {
+    ...MONTHLY,
+    ...utcMonthOf(now),
+    usedFraction: Math.min(Math.max(used / limit, 0), 1),
+    atLimit: extra.spend_limit_reached === true || used >= limit,
+    spend: spendOf(extra, used, limit),
+  };
+}
+
+function spendOf(extra, used, limit) {
+  const places = Number.isInteger(extra.decimal_places)
+    ? extra.decimal_places
+    : 2;
+  const unit = 10 ** places;
+  return {
+    used: used / unit,
+    limit: limit / unit,
+    currency:
+      typeof extra.currency === "string" && extra.currency !== ""
+        ? extra.currency.toUpperCase()
+        : "USD",
+  };
+}
+
+function windowsOf(usage, now) {
   const entries = limitEntries(usage.limits);
   const first = (kind) =>
     entries.find((entry) => entry.kind === kind)?.bucket ?? null;
@@ -272,6 +311,9 @@ function windowsOf(usage) {
     windowOf(WEEKLY, usageBucket(usage.seven_day) ?? first("weekly_all")),
     windowOf(FIVE_HOUR, usageBucket(usage.five_hour) ?? first("session")),
   ];
+  if (!windows[0] && !windows[1]) {
+    windows.push(spendWindowOf(usage.extra_usage, now));
+  }
   const models = new Set();
   for (const [key, raw] of Object.entries(usage)) {
     const model = MODEL_BUCKET.exec(key)?.[1];
@@ -318,7 +360,7 @@ export async function read(credentials, io) {
     });
     if (response.status === 401) return { ok: false, kind: "auth" };
     const usage = await jsonOf(response);
-    return { ok: true, windows: windowsOf(usage), plan: null };
+    return { ok: true, windows: windowsOf(usage, io.now()), plan: null };
   } catch (error) {
     return failed(error);
   }

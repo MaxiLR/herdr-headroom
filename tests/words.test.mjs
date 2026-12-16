@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  amountText,
   failedText,
   loginText,
   numbersText,
   percentText,
   shortDate,
+  spendText,
   tagOf,
 } from "../mods/headroom/logic/words.js";
 import { modelName } from "../mods/headroom/logic/rows.js";
@@ -180,6 +182,75 @@ test("modelName gives the label after Weekly · ", () => {
     "Opus",
   );
   assert.equal(modelName(win("7d:sonnet", 0.5, WEEKLY_RESET)), "Sonnet");
+});
+
+const MONTH_RESET = NOW + 15 * DAY + 4 * HOUR;
+const monthly = (spend) =>
+  win("month", 0.01, MONTH_RESET, {
+    label: "Monthly",
+    durationMs: 30 * DAY,
+    ...(spend ? { spend } : {}),
+  });
+const SPENT = { used: 42.64, limit: 4250, currency: "USD" };
+
+test("amountText gives dollars with two decimals and thousands separated", () => {
+  assert.equal(amountText(4250, "USD"), "$4,250.00");
+  assert.equal(amountText(0, "USD"), "$0.00");
+  assert.equal(amountText(42.64, "USD"), "$42.64");
+  assert.equal(amountText(999, "USD"), "$999.00");
+  assert.equal(amountText(1234567.891, "USD"), "$1,234,567.89");
+});
+
+test("amountText rounds to the cent, carrying into the dollars", () => {
+  assert.equal(amountText(25.709951996803284, "USD"), "$25.71");
+  assert.equal(amountText(999.999, "USD"), "$1,000.00");
+});
+
+test("amountText gives any other currency as the number and its code", () => {
+  assert.equal(amountText(4250, "EUR"), "4,250.00 EUR");
+  assert.equal(amountText(42.64, "GBP"), "42.64 GBP");
+});
+
+test("amountText uses neither Intl nor toLocaleString", () => {
+  const intl = globalThis.Intl;
+  const toLocale = Number.prototype.toLocaleString;
+  globalThis.Intl = undefined;
+  Number.prototype.toLocaleString = () => {
+    throw new Error("toLocaleString");
+  };
+  try {
+    assert.equal(amountText(1234567.891, "USD"), "$1,234,567.89");
+    assert.equal(amountText(4250, "EUR"), "4,250.00 EUR");
+  } finally {
+    globalThis.Intl = intl;
+    Number.prototype.toLocaleString = toLocale;
+  }
+});
+
+test("spendText says what a window with spend has spent of its limit", () => {
+  assert.equal(spendText(monthly(SPENT)), "$42.64 of $4,250.00 spent");
+  assert.equal(
+    spendText(monthly({ ...SPENT, currency: "EUR" })),
+    "42.64 EUR of 4,250.00 EUR spent",
+  );
+});
+
+test("spendText of a window without spend is null", () => {
+  assert.equal(spendText(monthly()), null);
+  assert.equal(spendText(win("7d", 0.41, WEEKLY_RESET)), null);
+});
+
+test("numbersText is the same with and without spend", () => {
+  for (const options of [{}, { alone: true }, { failed: true }]) {
+    assert.equal(
+      numbersText(monthly(SPENT), NOW, options),
+      numbersText(monthly(), NOW, options),
+    );
+  }
+  assert.equal(
+    numbersText(monthly(SPENT), NOW, { alone: true }),
+    "1% · resets in 15d 4h",
+  );
 });
 
 test("tagOf names the short window when it is the tightest", () => {

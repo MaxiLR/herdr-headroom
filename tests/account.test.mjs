@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   accountHeight,
+  accountViewOf,
+  HEIGHTS,
   openAccount,
   openRemove,
   removeQuestion,
@@ -153,6 +155,99 @@ test("openAccount asks for the account's exact height", () => {
     maxiAccount.id,
   );
   assert.equal(host.overlays[0].height, 404);
+});
+
+const SPENT = { used: 25.709951996803284, limit: 4250, currency: "USD" };
+const enterpriseAccount = {
+  id: "codex:acct-maximo",
+  provider: "codex",
+  label: "maximo.luceroruiz",
+  email: "maximo.luceroruiz@klaviyo.com",
+  organization: null,
+  plan: "Ent26",
+};
+
+const monthly = (spend) =>
+  win("month", 25.709951996803284 / 4250, Date.UTC(2027, 0, 1), {
+    label: "Monthly",
+    durationMs: 31 * DAY,
+    ...(spend ? { spend } : {}),
+  });
+
+const enterprise = (windows, overrides = {}) =>
+  reading({
+    id: enterpriseAccount.id,
+    provider: "codex",
+    label: "maximo.luceroruiz",
+    plan: "Ent26",
+    windows,
+    ...overrides,
+  });
+
+const shownWindow = (shown, name) =>
+  shown.windows.find((window) => window.name === name);
+
+test("a Monthly window with spend shows its dollars; a window without spend shows none", () => {
+  const shown = accountViewOf(
+    enterprise([win("7d", 0.23, NOW + 5 * DAY), monthly(SPENT)]),
+    enterpriseAccount,
+    NOW,
+  );
+  assert.equal(
+    shownWindow(shown, "Monthly").spend,
+    "$25.71 of $4,250.00 spent",
+  );
+  assert.equal(shownWindow(shown, "Weekly").spend, null);
+  const plain = accountViewOf(claude(), maxiAccount, NOW);
+  assert.deepEqual(
+    plain.windows.map((window) => window.spend),
+    [null, null, null],
+  );
+  const bare = accountViewOf(
+    enterprise([monthly(null)]),
+    enterpriseAccount,
+    NOW,
+  );
+  assert.equal(shownWindow(bare, "Monthly").spend, null);
+});
+
+test("a failed read keeps the dollars of its last Monthly window", () => {
+  const failed = enterprise([monthly(SPENT)], {
+    status: "stale",
+    error: "network",
+    fetchedAt: NOW - 12 * MINUTE,
+  });
+  const shown = accountViewOf(failed, enterpriseAccount, NOW);
+  assert.equal(shown.state, "failed");
+  assert.equal(
+    shownWindow(shown, "Monthly").spend,
+    "$25.71 of $4,250.00 spent",
+  );
+});
+
+test("the dollars take no height of their own: an Enterprise account is 257 px with or without them", () => {
+  assert.equal(
+    accountHeight(enterprise([monthly(SPENT)]), enterpriseAccount),
+    257,
+  );
+  assert.equal(
+    accountHeight(enterprise([monthly(null)]), enterpriseAccount),
+    257,
+  );
+  assert.deepEqual(HEIGHTS, {
+    header: 38,
+    who: 17,
+    window: 55,
+    full: 6,
+    thin: 3,
+    first: 31,
+    pace: 30,
+    login: 28,
+    bottom: 15,
+    actions: 55,
+    detail: 39,
+    frame: 2,
+  });
 });
 
 test("the question before removing names the account and what is lost", () => {

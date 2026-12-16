@@ -3,7 +3,13 @@
 
 import { levelOf } from "./levels.js";
 import { rowOf } from "./rows.js";
-import { failedText, numbersText, percentText, tagOf } from "./words.js";
+import {
+  failedText,
+  numbersText,
+  percentText,
+  spendText,
+  tagOf,
+} from "./words.js";
 
 /** The narrowest rail, in px, with room for the number beside the mark. */
 export const NUMBER_MIN_WIDTH = 60;
@@ -36,10 +42,15 @@ export function railTooltip(reading, now) {
   const failed = row.state === "failed";
   const alone = windows.length === 1;
   const numbers = windows
-    .map(
-      (window) =>
-        `${window.label} ${numbersText(window, now, { alone, failed })}`,
-    )
+    .map((window) => {
+      const [first, ...rest] = numbersText(window, now, {
+        alone,
+        failed,
+      }).split(" · ");
+      const spent = spendText(window);
+      const parts = spent === null ? [first, ...rest] : [first, spent, ...rest];
+      return `${window.label} ${parts.join(" · ")}`;
+    })
     .join(", ");
   if (failed) {
     return `${row.label}: ${numbers} · Read failed: ${failedText(reading, now)}`;

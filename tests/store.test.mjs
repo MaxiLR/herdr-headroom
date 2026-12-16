@@ -124,7 +124,7 @@ async function connected(options) {
   const host = fakeHost({ respond: openai(options) });
   const store = createStore(host);
   await store.start();
-  const result = await store.connect("codex", loginIo(host));
+  const result = await store.connect("codex", loginIo(host), { device: true });
   return { host, store, result };
 }
 
@@ -208,7 +208,7 @@ test("the sign-in speaks OpenAI's device code protocol", async () => {
 
 test("connecting the same identity again leaves one reading", async () => {
   const { host, store } = await connected();
-  const again = await store.connect("codex", loginIo(host));
+  const again = await store.connect("codex", loginIo(host), { device: true });
   assert.deepEqual(again, { ok: true, id: "codex:acct-1:acct-1" });
   assert.equal(published(host).accounts.length, 1);
   assert.equal(published(host).accounts[0].id, "codex:acct-1:acct-1");
@@ -316,12 +316,50 @@ test("a cancelled sign-in adds no account", async () => {
   const result = await store.connect(
     "codex",
     loginIo(host, { cancelled: () => host.sleeps.length > 2 }),
+    { device: true },
   );
   assert.deepEqual(result, { ok: false, kind: "cancelled" });
   assert.deepEqual(published(host), { version: 1, accounts: [] });
   // Cancelled after its third wait, before a third poll.
   assert.equal(host.requests.filter((r) => r.url === POLL).length, 2);
   assert.equal(host.requests.filter((r) => r.url === EXCHANGE).length, 0);
+});
+
+test("a Codex browser sign-in with a pasted code is stored and read", async () => {
+  const host = fakeHost({ respond: openai() });
+  const store = createStore(host);
+  await store.start();
+  const result = await store.connect(
+    "codex",
+    loginIo(host, { code: "auth-code-1" }),
+  );
+  assert.deepEqual(result, { ok: true, id: "codex:acct-1:acct-1" });
+  assert.equal(host.opened.length, 1);
+  assert.ok(
+    host.opened[0].startsWith("https://auth.openai.com/oauth/authorize?"),
+  );
+  assert.deepEqual(host.presented, [{ url: host.opened[0] }]);
+  assert.equal(host.requests.filter((r) => r.url === USERCODE).length, 0);
+  const exchange = host.requests.find((r) => r.url === EXCHANGE);
+  assert.equal(
+    new URLSearchParams(exchange.body).get("redirect_uri"),
+    "http://localhost:1455/auth/callback",
+  );
+  assert.deepEqual(published(host), {
+    version: 1,
+    accounts: [
+      {
+        id: "codex:acct-1:acct-1",
+        provider: "codex",
+        label: "maxi",
+        plan: "Plus",
+        status: "ok",
+        fetchedAt: NOW,
+        windows: [WEEKLY, FIVE_HOUR],
+      },
+    ],
+  });
+  assert.equal(store.accounts()[0].signedInAt, NOW);
 });
 
 test("an unknown provider is unexpected", async () => {

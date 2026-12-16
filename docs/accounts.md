@@ -34,14 +34,22 @@ strip) opens the connect dialog. Choose a provider; the mod opens the
 provider's sign-in page in the browser and shows its address with Copy and
 Open.
 
-- **Claude** (a Claude Pro or Max subscription): approve on Claude's page,
+- **Claude** (a Claude Pro, Max or Enterprise plan): approve on Claude's page,
   copy the code it shows and paste it into the dialog. The code with its
   `#state`, the bare code, or the whole address of the page that shows the code
   all work. A code from another sign-in is refused.
-- **Codex** (a ChatGPT subscription): the dialog shows a device code; enter it
-  on OpenAI's page. The mod waits for the approval, asking as often as OpenAI
-  says (every 5 seconds when it does not say), and gives up after 15 minutes.
-  Closing the dialog stops the wait.
+- **Codex** (a ChatGPT subscription): approve on OpenAI's page. The browser
+  then goes to an address on this computer,
+  `http://localhost:1455/auth/callback?code=…&state=…`, where nothing listens,
+  so the page does not load: copy its address and paste it into the dialog.
+  The whole address or the bare code works. An address from another sign-in is
+  refused. This is the one Codex sign-in a workspace whose admin turned off
+  device code sign-in can use.
+- **Codex with a device code**: "Use a device code instead" shows a device
+  code; enter it on OpenAI's page. The mod waits for the approval, asking as
+  often as OpenAI says (every 5 seconds when it does not say), and gives up
+  after 15 minutes. Closing the dialog stops the wait, and "Sign in with the
+  browser instead" goes back to the browser sign-in.
 
 Connecting an account that is already connected (the same provider account and
 organization) replaces its login and keeps its label and place. A new account
@@ -59,7 +67,8 @@ signs in again or is removed.
 
 An account's view holds its own actions, and the detail view holds Rename and
 Remove for every account. "Sign in again" opens the connect dialog at the
-account's provider, and signing in replaces the account's login. Rename turns
+account's provider (for a Codex account, at the browser sign-in), and signing
+in replaces the account's login. Rename turns
 the label into a field: Enter keeps the new label, Esc leaves it as it was.
 Remove asks first, in the mod's own dialog ("Remove work?", the account named
 under it by its mark and email, or "A Claude account" without one, then "Its

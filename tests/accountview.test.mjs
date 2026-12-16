@@ -9,6 +9,7 @@ import {
   withId,
 } from "./helpers/draw.mjs";
 import { reading, win } from "./helpers/fakes.mjs";
+import { accountHeight } from "../mods/headroom/logic/account.js";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -706,4 +707,221 @@ test("the usual accounts' labels, plans, emails, organizations and window names 
       assert.ok(CONTROLS.has(text), `${text}\n${show(lines)}`);
     }
   }
+});
+
+const MAXIMO = "codex:acct-maximo";
+const MAXIMO_ACCOUNT = {
+  id: MAXIMO,
+  provider: "codex",
+  label: "maximo.luceroruiz",
+  email: "maximo.luceroruiz@klaviyo.com",
+  organization: null,
+  plan: "Ent26",
+};
+const SPENT = { used: 25.709951996803284, limit: 4250, currency: "USD" };
+const DOLLARS = "$25.71 of $4,250.00 spent";
+const HEADER_CUT_AT_300 = new Set(["maximo.luceroruiz", "Ent26"]);
+const JAN_1_UTC = Date.UTC(2027, 0, 1);
+
+function monthly({ spend = SPENT, ...overrides } = {}) {
+  return win("month", 25.709951996803284 / 4250, JAN_1_UTC, {
+    label: "Monthly",
+    durationMs: 31 * DAY,
+    ...(spend ? { spend } : {}),
+    ...overrides,
+  });
+}
+
+function maximoWhole(window = monthly(), overrides = {}) {
+  return reading({
+    id: MAXIMO,
+    provider: "codex",
+    label: "maximo.luceroruiz",
+    plan: "Ent26",
+    fetchedAt: THURSDAY - 2 * MINUTE,
+    windows: [window],
+    ...overrides,
+  });
+}
+
+function drawMaximo(t, readingOf = maximoWhole(), { width = 380 } = {}) {
+  return drawForm(t, "account", {
+    props: { form: "account", account: MAXIMO, overlay: "overlay-1" },
+    size: { width, height: 640 },
+    now: THURSDAY,
+    readings: [readingOf],
+    accounts: [MAXIMO_ACCOUNT],
+  });
+}
+
+function parentAt(lines, at) {
+  const depth = lines[at].search(/\S/);
+  for (let k = at - 1; k >= 0; k -= 1) {
+    if (lines[k].search(/\S/) < depth) return k;
+  }
+  return -1;
+}
+
+const lineOf = (lines, text) =>
+  lines.findIndex((line) => line.trim() === `text ${JSON.stringify(text)}`);
+
+const colourIn = (line) => line.match(/\.text_color\[Str\("([^"]*)"\)\]/)?.[1];
+
+test("the Monthly name line holds the name on the left and the dollars on the right, never cut", (t) => {
+  const lines = drawMaximo(t);
+  if (!lines) return;
+  const foreground = themeColour(t, "foreground");
+  const muted = themeColour(t, "muted");
+  const nameAt = parentAt(lines, lineOf(lines, "Monthly"));
+  const dollarsAt = parentAt(lines, lineOf(lines, DOLLARS));
+  assert.ok(nameAt > 0 && dollarsAt > nameAt, show(lines));
+  const name = lines[nameAt];
+  assert.match(name, /\.text_size\[Number\(12\.0\)\]/, name);
+  assert.equal(colourIn(name), foreground, name);
+  const dollars = lines[dollarsAt];
+  assert.match(dollars, /\.text_size\[Number\(11\.5\)\]/, dollars);
+  assert.equal(colourIn(dollars), muted, dollars);
+  assert.match(dollars, /\.flex_none/, dollars);
+  assert.match(dollars, /\.whitespace_nowrap/, dollars);
+  assert.doesNotMatch(dollars, /\.truncate|\.min_w/, dollars);
+  assert.doesNotMatch(dollars, /:tooltip/, dollars);
+  const lineAt = parentAt(lines, nameAt);
+  assert.equal(parentAt(lines, dollarsAt), lineAt, show(lines));
+  const line = lines[lineAt];
+  assert.match(line, /\.h\[Number\(16\.0\)\]/, line);
+  assert.match(line, /\.justify_between/, line);
+  assert.match(line, /\.items_baseline/, line);
+  const gap = Number(line.match(/\.gap\[Number\(([\d.]+)\)\]/)?.[1]);
+  assert.ok(gap >= 12, line);
+  assert.ok(lineAt < lines.indexOf(withId(lines, "window-0")), show(lines));
+});
+
+for (const [level, overrides, percent] of [
+  ["normal", {}, null],
+  ["high", { usedFraction: 0.8 }, "80%"],
+  ["critical", { usedFraction: 0.95 }, "95%"],
+  [
+    "the limit",
+    {
+      usedFraction: 1,
+      atLimit: true,
+      spend: { used: 4250, limit: 4250, currency: "USD" },
+    },
+    "At limit",
+  ],
+]) {
+  test(`at ${level} the dollars stay muted; only the percentage takes the level colour`, (t) => {
+    const lines = drawMaximo(t, maximoWhole(monthly(overrides)));
+    if (!lines) return;
+    const muted = themeColour(t, "muted");
+    const spent = overrides.spend ? "$4,250.00 of $4,250.00 spent" : DOLLARS;
+    const dollars = lines[parentAt(lines, lineOf(lines, spent))] ?? "";
+    assert.equal(colourIn(dollars), muted, show(lines));
+    assert.equal(
+      colourIn(lines[parentAt(lines, lineOf(lines, "Monthly"))]),
+      themeColour(t, "foreground"),
+    );
+    if (percent !== null) {
+      const shown = lines[parentAt(lines, lineOf(lines, percent))] ?? "";
+      assert.ok(colourIn(shown), show(lines));
+      assert.notEqual(colourIn(shown), muted, show(lines));
+    }
+  });
+}
+
+test("the bar and the numbers line of a Monthly window are the same with or without its dollars", (t) => {
+  const withSpend = drawMaximo(t);
+  if (!withSpend) return;
+  const without = drawMaximo(t, maximoWhole(monthly({ spend: null })));
+  const from = (lines) =>
+    lines
+      .slice(lines.indexOf(withId(lines, "window-0")))
+      .filter((line) => line.startsWith(" "));
+  assert.deepEqual(from(withSpend), from(without));
+  assert.deepEqual(
+    texts(withSpend).filter((text) => text !== DOLLARS),
+    texts(without),
+  );
+  assert.ok(texts(withSpend).includes(DOLLARS), show(withSpend));
+  assert.ok(!texts(without).includes(DOLLARS), show(without));
+});
+
+test("a name the dollars can cut carries its whole text as a tooltip; Monthly carries none at 380 or 300 px", (t) => {
+  const name = "Monthly spend for the platform";
+  const long = drawMaximo(t, maximoWhole(monthly({ label: name })));
+  if (!long) return;
+  assert.ok(elementOf(long, name).includes(tooltip(name)), show(long));
+  const alone = drawMaximo(
+    t,
+    maximoWhole(monthly({ label: name, spend: null })),
+  );
+  assert.doesNotMatch(elementOf(alone, name), /:tooltip/, show(alone));
+  for (const width of [380, 300]) {
+    const lines = drawMaximo(t, maximoWhole(), { width });
+    assert.ok(texts(lines).includes(DOLLARS), show(lines));
+    const allowed =
+      width === 300 ? HEADER_CUT_AT_300.union(CONTROLS) : CONTROLS;
+    for (const text of tooltips(lines)) {
+      assert.ok(allowed.has(text), `${width}: ${text}\n${show(lines)}`);
+    }
+  }
+});
+
+test("the Monthly name beside its dollars carries no tooltip at 380 or 300 px", (t) => {
+  for (const width of [380, 300]) {
+    const lines = drawMaximo(t, maximoWhole(), { width });
+    if (!lines) return;
+    assert.doesNotMatch(
+      elementOf(lines, "Monthly"),
+      /:tooltip/,
+      `${width}\n${show(lines)}`,
+    );
+  }
+});
+
+test("a failed read keeps the dollars beside its last percentage", (t) => {
+  const lines = drawMaximo(
+    t,
+    maximoWhole(monthly(), {
+      status: "stale",
+      fetchedAt: THURSDAY - 12 * MINUTE,
+      error: "network",
+    }),
+  );
+  if (!lines) return;
+  assert.ok(texts(lines).includes("12m old · network"), show(lines));
+  assert.match(
+    sentence(lines),
+    /Monthly \$25\.71 of \$4,250\.00 spent \d+% Rename/,
+    show(lines),
+  );
+  assert.match(withId(lines, "window-0") ?? "", /\.opacity\[Number\(0\.4\)\]/);
+});
+
+test("a window without spend draws its name line as it always has", (t) => {
+  const lines = drawAccount(t, MAXI, [maxiWhole()]);
+  if (!lines) return;
+  const foreground = themeColour(t, "foreground");
+  const at = parentAt(lines, lineOf(lines, "Weekly"));
+  assert.equal(
+    lines[at].trim(),
+    `div .h[Number(16.0)] .min_w[Number(0.0)] .truncate .text_size[Number(12.0)] .text_color[Str("${foreground}")]`,
+  );
+  assert.equal(
+    lines[parentAt(lines, at)].trim(),
+    "v_flex .flex_none .mt[Number(13.0)]",
+  );
+});
+
+test("as a popup the Enterprise account's root is the height accountHeight gives", (t) => {
+  const shown = maximoWhole();
+  const lines = drawMaximo(t, shown);
+  if (!lines) return;
+  const height = accountHeight(shown, MAXIMO_ACCOUNT);
+  assert.equal(height, 257);
+  assert.match(
+    withId(lines, "account-view") ?? "",
+    new RegExp(`\\.h\\[Number\\(${height}\\.0\\)\\]`),
+    show(lines),
+  );
 });

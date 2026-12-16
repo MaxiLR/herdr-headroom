@@ -4,23 +4,27 @@
 
 ## Hosts
 
-| Host                  | Address                                                         | When                                                                                            |
-| --------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `claude.ai`           | `https://claude.ai/oauth/authorize`                             | In the browser only, when a Claude sign-in starts.                                              |
-| `platform.claude.com` | `https://platform.claude.com/oauth/code/callback`               | In the browser only: the page Claude sends it to after approval, which shows the code to paste. |
-| `api.anthropic.com`   | `POST https://api.anthropic.com/v1/oauth/token`                 | Exchanging the pasted code for tokens; refreshing a Claude token.                               |
-| `api.anthropic.com`   | `GET https://api.anthropic.com/api/oauth/usage`                 | Each read of a Claude account.                                                                  |
-| `auth.openai.com`     | `POST https://auth.openai.com/api/accounts/deviceauth/usercode` | When a Codex sign-in starts, for the device code.                                               |
-| `auth.openai.com`     | `https://auth.openai.com/codex/device`                          | In the browser only: the page where the device code is entered.                                 |
-| `auth.openai.com`     | `POST https://auth.openai.com/api/accounts/deviceauth/token`    | While waiting for the approval, at OpenAI's interval, for at most 15 minutes.                   |
-| `auth.openai.com`     | `POST https://auth.openai.com/oauth/token`                      | Exchanging the approval for tokens; refreshing a Codex token.                                   |
-| `chatgpt.com`         | `GET https://chatgpt.com/backend-api/wham/usage`                | Each read of a Codex account.                                                                   |
+| Host                  | Address                                                         | When                                                                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude.ai`           | `https://claude.ai/oauth/authorize`                             | In the browser only, when a Claude sign-in starts.                                                                                                                                        |
+| `platform.claude.com` | `https://platform.claude.com/oauth/code/callback`               | In the browser only: the page Claude sends it to after approval, which shows the code to paste.                                                                                           |
+| `api.anthropic.com`   | `POST https://api.anthropic.com/v1/oauth/token`                 | Exchanging the pasted code for tokens; refreshing a Claude token.                                                                                                                         |
+| `api.anthropic.com`   | `GET https://api.anthropic.com/api/oauth/usage`                 | Each read of a Claude account.                                                                                                                                                            |
+| `auth.openai.com`     | `https://auth.openai.com/oauth/authorize`                       | In the browser only, when a Codex browser sign-in starts.                                                                                                                                 |
+| `localhost`           | `http://localhost:1455/auth/callback`                           | In the browser only: the address on this computer OpenAI sends it to after approval, carrying the code to paste. Nothing listens there and the mod never contacts it.                     |
+| `auth.openai.com`     | `POST https://auth.openai.com/api/accounts/deviceauth/usercode` | When a device-code sign-in starts, for the device code.                                                                                                                                   |
+| `auth.openai.com`     | `https://auth.openai.com/codex/device`                          | In the browser only, in the device-code sign-in: the page where the device code is entered.                                                                                               |
+| `auth.openai.com`     | `POST https://auth.openai.com/api/accounts/deviceauth/token`    | In the device-code sign-in, while waiting for the approval, at OpenAI's interval, for at most 15 minutes.                                                                                 |
+| `auth.openai.com`     | `POST https://auth.openai.com/oauth/token`                      | Exchanging the code for tokens, as a form with `grant_type`, `client_id`, the `code`, the PKCE `code_verifier` and the `redirect_uri` the sign-in started with; refreshing a Codex token. |
+| `chatgpt.com`         | `GET https://chatgpt.com/backend-api/wham/usage`                | Each read of a Codex account.                                                                                                                                                             |
 
-`https://auth.openai.com/deviceauth/callback` is sent as the Codex redirect
-address and is never opened. `https://api.openai.com/auth` and
-`https://api.openai.com/profile` are only the names of claims read from the
-Codex token; nothing is sent there. The mod contacts no other host, and only
-when an account is connected, read or refreshed.
+`https://auth.openai.com/deviceauth/callback` is the device-code sign-in's
+redirect address and is never opened; `http://localhost:1455/auth/callback` is
+the browser sign-in's, opened by the browser alone.
+`https://api.openai.com/auth` and `https://api.openai.com/profile` are only the
+names of claims read from the Codex token; nothing is sent there. The mod
+contacts no other host, and only when an account is connected, read or
+refreshed.
 
 ## What is stored, and where
 
