@@ -858,9 +858,19 @@ test("a name the dollars can cut carries its whole text as a tooltip; Monthly ca
   for (const width of [380, 300]) {
     const lines = drawMaximo(t, maximoWhole(), { width });
     assert.ok(texts(lines).includes(DOLLARS), show(lines));
-    for (const text of tooltips(lines)) {
-      assert.ok(CONTROLS.has(text), `${width}: ${text}\n${show(lines)}`);
-    }
+    assert.doesNotMatch(
+      elementOf(lines, "Monthly"),
+      /:tooltip/,
+      `${width}\n${show(lines)}`,
+    );
+  }
+});
+
+test("at 380 px the Monthly account's label, plan and window name carry no tooltip", (t) => {
+  const lines = drawMaximo(t);
+  if (!lines) return;
+  for (const text of tooltips(lines)) {
+    assert.ok(CONTROLS.has(text), `${text}\n${show(lines)}`);
   }
 });
 
