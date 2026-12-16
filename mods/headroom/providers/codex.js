@@ -236,6 +236,13 @@ function lengthName(seconds) {
   return { id: `${count}${unit.id}`, label: `${count}-${unit.label}` };
 }
 
+function resetOf(slot, now) {
+  const resetAt = numberOf(slot.reset_at);
+  if (resetAt !== null) return resetAt * 1000;
+  const resetAfter = numberOf(slot.reset_after_seconds);
+  return resetAfter !== null ? now + resetAfter * 1000 : null;
+}
+
 // The windows of one rate limit, longest first, named by `naming(length)`;
 // a reached limit marks the fullest window and any at 100 %.
 function windowsOf(limit, now, naming) {
@@ -252,18 +259,11 @@ function windowsOf(limit, now, naming) {
     .map((slot, index) => {
       const seconds = numberOf(slot.limit_window_seconds);
       const percent = percents[index];
-      const resetAt = numberOf(slot.reset_at);
-      const resetAfter = numberOf(slot.reset_after_seconds);
       return {
         ...naming(lengthName(seconds)),
         durationMs: seconds * 1000,
         usedFraction: Math.min(1, Math.max(0, percent / 100)),
-        resetsAt:
-          resetAt !== null
-            ? resetAt * 1000
-            : resetAfter !== null
-              ? now + resetAfter * 1000
-              : null,
+        resetsAt: resetOf(slot, now),
         atLimit:
           limit.limit_reached === true &&
           (percent === fullest || percent >= 100),
@@ -280,6 +280,37 @@ function additionalWindows(entry, now) {
     id: `extra:${slug}:${length.id}`,
     label: `${entry.limit_name} · ${length.label}`,
   }));
+}
+
+function utcMonthLengthAt(instant) {
+  const day = new Date(instant);
+  const year = day.getUTCFullYear();
+  const month = day.getUTCMonth();
+  return Date.UTC(year, month + 1, 1) - Date.UTC(year, month, 1);
+}
+
+function spendWindows(control, now) {
+  if (!isObject(control) || !isObject(control.individual_limit)) return [];
+  const spend = control.individual_limit;
+  const limit = numberOf(spend.limit);
+  const used = numberOf(spend.used);
+  if (limit === null || limit <= 0 || used === null) return [];
+  const resetsAt = resetOf(spend, now);
+  return [
+    {
+      id: "month",
+      label: "Monthly",
+      durationMs: utcMonthLengthAt(resetsAt === null ? now : resetsAt - 1),
+      usedFraction: Math.min(1, Math.max(0, used / limit)),
+      resetsAt,
+      atLimit: control.reached === true || used >= limit,
+      spend: {
+        used,
+        limit,
+        currency: isText(spend.unit) ? spend.unit.toUpperCase() : "USD",
+      },
+    },
+  ];
 }
 
 export async function read(credentials, io) {
@@ -299,6 +330,7 @@ export async function read(credentials, io) {
       : [];
     const windows = [
       ...windowsOf(usage.rate_limit, now, (length) => length),
+      ...spendWindows(usage.spend_control, now),
       ...additional.flatMap((entry) => additionalWindows(entry, now)),
     ];
     return { ok: true, windows, plan: planWords(usage.plan_type) };
